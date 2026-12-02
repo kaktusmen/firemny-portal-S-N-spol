@@ -4783,7 +4783,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-02.210';
+var APP_VERSION='2026-12-02.211';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -6678,10 +6678,10 @@ setInterval(gateUpdate,600);setTimeout(gateUpdate,300);
       <select id="oStena" data-iny><option value="">-- Stena --</option><option>Betón</option><option>Tehla</option></select>
       <select id="oVnutorna" data-iny><option value="">-- Miesto zabudovania vnútornej jednotky --</option><option>Obývacia izba</option><option>Kuchyňa</option><option>Detská izba</option></select>
       <div id="oJednotkyBox" class="full-width-input" style="display:none"><div style="color:#64748b;font-size:13px">Multisplit: jedna vonkajšia a viac vnútorných jednotiek. Prvá vnútorná je vyššie (miesto) a hore (výkon), ďalšie pridaj tu.</div><div id="oJednotky"></div><button type="button" class="btn-edit" style="background:#0d9488" onclick="oUnitAdd()">➕ Pridať vnútornú jednotku</button><datalist id="oRoomList"><option value="Obývacia izba"><option value="Kuchyňa"><option value="Detská izba"><option value="Spálňa"><option value="Pracovňa"><option value="Chodba"></datalist></div>
-      <div id="oDalsieBox" class="full-width-input"><div id="oDalsie"></div><button type="button" class="btn-edit" style="background:#7c3aed" onclick="oDevAdd()">➕ Pridať ďalšie zariadenie</button></div>
       <select id="oVonkajsia" data-iny><option value="">-- Vonkajšia jednotka --</option><option>Pod okno</option><option>Na konzolu</option><option>Na nohy</option></select>
       <select id="oElektro" data-iny><option value="">-- Elektrické pripojenie --</option><option>Na istič</option><option>Na zásuvku</option></select>
       <select id="oOdvod" data-iny><option value="">-- Odvod kondenzátu --</option><option>Do zbernej nádoby</option><option>Exteriér</option><option>Interiér</option></select>
+      <div id="oDalsieBox" class="full-width-input"><div id="oDalsie"></div><button type="button" class="btn-edit" style="background:#7c3aed" onclick="oDevAdd()">➕ Pridať ďalšie zariadenie</button></div>
     </div>
     <textarea id="oPoznamky" placeholder="📝 Poznámky k obhliadke (rozmery, dohodnuté veci, cena, čo doniesť…)" style="min-height:110px;margin-top:10px"></textarea>
     <div id="oFotoBox"></div>
