@@ -1632,17 +1632,34 @@ function editMember(id){
 }
 var OF=['Meno','Priezvisko','Obec','Adresa','Telefon','Email','Zariadenie','Kw','Budova','Stena','Vnutorna','Vonkajsia','Elektro','Odvod','Poznamky'];
 var oDev=[];
-function oDevTxt(a){return (a||[]).map(function(d,i){var t=[d.typ,d.kw?d.kw+' kW':'',d.miesto].filter(Boolean).join(' · ');return t?((i+2)+'. '+t):''}).filter(Boolean).join('; ')}
+var ODO={vnutorna:['Obývacia izba','Kuchyňa','Detská izba','Spálňa','Pracovňa','Iná'],vonkajsia:['Pod okno','Na konzolu','Na nohy'],elektro:['Na istič','Na zásuvku'],odvod:['Do zbernej nádoby','Exteriér','Interiér']};
+function oDevOne(d){
+  var places=[d.miesto].concat((d.jednotky||[]).map(function(u){return [u.miesto,u.kw?u.kw+' kW':''].filter(Boolean).join(' · ')})).filter(Boolean);
+  var t=[d.typ,d.kw?d.kw+' kW':''].filter(Boolean).join(' · ');
+  if(places.length)t+=(t?' · ':'')+(d.typ==='Multisplit'?'vnútorné: ':'miesto: ')+places.join(', ');
+  if(d.vonkajsia)t+=' · vonk.: '+d.vonkajsia;if(d.elektro)t+=' · '+d.elektro;if(d.odvod)t+=' · kondenzát: '+d.odvod;
+  return t}
+function oDevTxt(a){return (a||[]).map(function(d,i){var t=oDevOne(d);return t?((i+2)+'. '+t):''}).filter(Boolean).join('; ')}
+function oDevSel(i,k,ph){return '<select onchange="oDev['+i+'].'+k+'=this.value" style="width:100%;margin:4px 0"><option value="">'+ph+'</option>'+ODO[k].map(function(t){return '<option'+(oDev[i][k]===t?' selected':'')+'>'+t+'</option>'}).join('')+'</select>'}
 function oDevUi(){
   var b=$('oDalsie');if(!b)return;
   b.innerHTML=oDev.map(function(d,i){
-    var opts=['','Klimatizácia','Multisplit','Tepelné čerpadlo'].map(function(t){return '<option'+(d.typ===t?' selected':'')+'>'+t+'</option>'}).join('');
-    return '<div style="border:1px dashed #94a3b8;border-radius:10px;padding:8px;margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center"><b>Zariadenie '+(i+2)+'</b><button type="button" onclick="oDevDel('+i+')" style="color:#dc2626;font-weight:700;background:none;border:0;font-size:22px;width:36px;padding:0;margin:0">×</button></div>'+
-    '<select onchange="oDev['+i+'].typ=this.value" style="width:100%;margin:4px 0">'+opts.replace('<option></option>','<option value="">-- Typ zariadenia --</option>')+'</select>'+
-    '<div style="display:flex;gap:6px"><input type="text" list="oRoomList" placeholder="Miesto (izba)" value="'+esc(d.miesto||'')+'" oninput="oDev['+i+'].miesto=this.value" style="flex:1 1 0;min-width:0;width:auto;margin:0"><input type="text" inputmode="decimal" placeholder="kW" value="'+esc(d.kw||'')+'" oninput="oDev['+i+'].kw=this.value" style="flex:0 0 76px;width:76px;min-width:0;margin:0"></div></div>'}).join('');
+    var multi=d.typ==='Multisplit';
+    var opts=['Klimatizácia','Multisplit','Tepelné čerpadlo'].map(function(t){return '<option'+(d.typ===t?' selected':'')+'>'+t+'</option>'}).join('');
+    var h='<div style="border:1px dashed #94a3b8;border-radius:10px;padding:8px;margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center"><b>Zariadenie '+(i+2)+'</b><button type="button" onclick="oDevDel('+i+')" style="color:#dc2626;font-weight:700;background:none;border:0;font-size:22px;width:36px;padding:0;margin:0">×</button></div>'+
+    '<select onchange="oDev['+i+'].typ=this.value;oDevUi()" style="width:100%;margin:4px 0"><option value="">-- Typ zariadenia --</option>'+opts+'</select>'+
+    '<input type="text" inputmode="decimal" placeholder="⚡ Výkon (kW)" value="'+esc(d.kw||'')+'" oninput="oDev['+i+'].kw=this.value" style="width:100%;margin:4px 0">'+
+    oDevSel(i,'vnutorna',multi?'-- Miesto 1. vnútornej jednotky --':'-- Miesto vnútornej jednotky --');
+    if(multi){
+      h+='<div style="color:#64748b;font-size:13px">Multisplit: jedna vonkajšia, viac vnútorných. Ďalšie vnútorné pridaj tu.</div>'+(d.jednotky||[]).map(function(u,j){
+        return '<div style="display:flex;gap:6px;margin:6px 0;align-items:center"><b style="flex:0 0 24px">'+(j+2)+'.</b><input type="text" list="oRoomList" placeholder="Miesto (izba)" value="'+esc(u.miesto||'')+'" oninput="oDev['+i+'].jednotky['+j+'].miesto=this.value" style="flex:1 1 0;min-width:0;width:auto;margin:0"><input type="text" inputmode="decimal" placeholder="kW" value="'+esc(u.kw||'')+'" oninput="oDev['+i+'].jednotky['+j+'].kw=this.value" style="flex:0 0 76px;width:76px;min-width:0;margin:0"><button type="button" onclick="oDev['+i+'].jednotky.splice('+j+',1);oDevUi()" style="flex:0 0 36px;width:36px;padding:4px;margin:0;color:#dc2626;font-weight:700;background:none;border:0;font-size:22px">×</button></div>'}).join('')+
+      '<button type="button" class="btn-edit" style="background:#0d9488" onclick="oDev['+i+'].jednotky=oDev['+i+'].jednotky||[];oDev['+i+'].jednotky.push({miesto:\'\',kw:\'\'});oDevUi()">➕ Pridať vnútornú jednotku</button>';
+    }
+    return h+oDevSel(i,'vonkajsia','-- Vonkajšia jednotka --')+oDevSel(i,'elektro','-- Elektrické pripojenie --')+oDevSel(i,'odvod','-- Odvod kondenzátu --')+'</div>'}).join('');
 }
-function oDevAdd(){oDev.push({typ:'',kw:'',miesto:''});oDevUi()}
+function oDevAdd(){oDev.push({typ:'',kw:'',miesto:'',vonkajsia:'',elektro:'',odvod:'',jednotky:[]});oDevUi()}
 function oDevDel(i){oDev.splice(i,1);oDevUi()}
+function oDevClean(d){return {typ:d.typ||'',kw:(d.kw||'').trim(),miesto:(d.vnutorna||d.miesto||'').trim(),vnutorna:(d.vnutorna||d.miesto||'').trim(),vonkajsia:d.vonkajsia||'',elektro:d.elektro||'',odvod:d.odvod||'',jednotky:(d.typ==='Multisplit'?(d.jednotky||[]):[]).filter(function(u){return (u.miesto||'').trim()||(u.kw||'').trim()}).map(function(u){return {miesto:(u.miesto||'').trim(),kw:(u.kw||'').trim()}})}}
 var oUnits=[];
 function oUnitTxt(o){return (o.jednotky||[]).map(function(u,i){return (i+2)+'. '+[u.miesto,u.kw?u.kw+' kW':''].filter(Boolean).join(' · ')}).filter(function(t){return t.length>3}).join('; ')}
 function oUnitsUi(){
@@ -1697,7 +1714,7 @@ function saveObhliadka(){
   o.name=(o.meno+' '+o.priezvisko).trim();
   if(!o.name){toast('Zadajte meno alebo priezvisko');return}
   o.jednotky=(o.zariadenie==='Multisplit'?oUnits:[]).filter(function(u){return (u.miesto||'').trim()||(u.kw||'').trim()}).map(function(u){return {miesto:(u.miesto||'').trim(),kw:(u.kw||'').trim()}});
-  o.dalsie=oDev.map(function(d){return {typ:d.typ||'',kw:(d.kw||'').trim(),miesto:(d.miesto||'').trim()}}).filter(function(d){return d.typ||d.kw||d.miesto});o.dalsieTxt=oDevTxt(o.dalsie);
+  o.dalsie=oDev.map(oDevClean).filter(function(d){return d.typ||d.kw||d.miesto||d.vonkajsia||d.elektro||d.odvod||d.jednotky.length});o.dalsieTxt=oDevTxt(o.dalsie);
   o.date=$('oDate').value;o.time=$('oTime').value;o.big=gv('oBig');
   if($('oMember').value)addObhMember(true);
   o.memberIds=oTeam.map(function(x){return x.id});o.memberNames=oTeam.map(function(x){return x.name});
@@ -1786,7 +1803,7 @@ function readInfo(c,o){
 function editObhliadka(id){
   var o=findById('obhliadky',id);if(!o)return;obhRead(id);
   openSection('obhliadkaSection','Obhliadky');
-  OF.forEach(function(n){sv('o'+n,o[lf(n)]||'')});oUnits=(o.jednotky||[]).map(function(u){return {miesto:u.miesto||'',kw:u.kw||''}});oUnitsUi();oDev=(o.dalsie||[]).map(function(d){return {typ:d.typ||'',kw:d.kw||'',miesto:d.miesto||''}});oDevUi();
+  OF.forEach(function(n){sv('o'+n,o[lf(n)]||'')});oUnits=(o.jednotky||[]).map(function(u){return {miesto:u.miesto||'',kw:u.kw||''}});oUnitsUi();oDev=(o.dalsie||[]).map(function(d){var c=oDevClean(d);c.jednotky=(d.jednotky||[]).map(function(u){return {miesto:u.miesto||'',kw:u.kw||''}});return c});oDevUi();
   if(!o.meno&&!o.priezvisko)$('oMeno').value=o.name||'';
   $('oDate').value=o.date||'';$('oTime').value=o.time||'';sv('oBig',o.big||'');fillObhMember();oTeam=(o.memberNames||[]).map(function(n,i){return {id:(o.memberIds&&o.memberIds[i])||'',name:n}});$('oMember').value='';renderObhChips();
   $('editingObhliadkaId').value=o.id;$('obhliadkaSaveBtn').innerText='Aktualizovať obhliadku';$('obhliadkaCancelBtn').style.display='block';if(isAdmin()){$('obhSwapBtn').style.display='block';$('obhDelBtn').style.display='block'}obhFotoInit();
@@ -1813,7 +1830,7 @@ function montazFromObh(id){
   var d=emptyDev();d.typ=o.zariadenie==='Tepelné čerpadlo'?'Tepelné čerpadlo':(o.zariadenie?'Klimatizácia':'');d.system=multi?'Multisplit':(o.zariadenie==='Klimatizácia'?'Split':'');d.kw=o.kw||'';
   var places=[o.vnutorna||''].concat((o.jednotky||[]).map(function(u){return [u.miesto,u.kw?u.kw+' kW':''].filter(Boolean).join(' · ')}));
   d.vnutorne=places.map(function(){return ''});d.vnutorneTyp=places;
-  var ds=[d];(o.dalsie||[]).forEach(function(x){var e=emptyDev();e.typ=x.typ==='Tepelné čerpadlo'?'Tepelné čerpadlo':(x.typ?'Klimatizácia':'');e.system=x.typ==='Multisplit'?'Multisplit':(x.typ==='Klimatizácia'?'Split':'');e.kw=x.kw||'';e.vnutorne=[''];e.vnutorneTyp=[x.miesto||''];ds.push(e)});
+  var ds=[d];(o.dalsie||[]).forEach(function(x){var e=emptyDev();e.typ=x.typ==='Tepelné čerpadlo'?'Tepelné čerpadlo':(x.typ?'Klimatizácia':'');e.system=x.typ==='Multisplit'?'Multisplit':(x.typ==='Klimatizácia'?'Split':'');e.kw=x.kw||'';var pl=[x.miesto||''].concat((x.jednotky||[]).map(function(u){return [u.miesto,u.kw?u.kw+' kW':''].filter(Boolean).join(' · ')}));e.vnutorne=pl.map(function(){return ''});e.vnutorneTyp=pl;ds.push(e)});
   renderDevices(ds);
   mTeam=(o.memberNames||[]).map(function(n,i){return {id:(o.memberIds&&o.memberIds[i])||'',name:n}});renderMontazChips();
   mObhCur={id:o.id,text:obhText(o)};$('mPopis').value=mObhCur.text;
@@ -4766,7 +4783,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-02.209';
+var APP_VERSION='2026-12-02.210';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
