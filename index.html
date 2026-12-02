@@ -1631,6 +1631,18 @@ function editMember(id){
   window.scrollTo({top:0,behavior:'smooth'});
 }
 var OF=['Meno','Priezvisko','Obec','Adresa','Telefon','Email','Zariadenie','Kw','Budova','Stena','Vnutorna','Vonkajsia','Elektro','Odvod','Poznamky'];
+var oDev=[];
+function oDevTxt(a){return (a||[]).map(function(d,i){var t=[d.typ,d.kw?d.kw+' kW':'',d.miesto].filter(Boolean).join(' · ');return t?((i+2)+'. '+t):''}).filter(Boolean).join('; ')}
+function oDevUi(){
+  var b=$('oDalsie');if(!b)return;
+  b.innerHTML=oDev.map(function(d,i){
+    var opts=['','Klimatizácia','Multisplit','Tepelné čerpadlo'].map(function(t){return '<option'+(d.typ===t?' selected':'')+'>'+t+'</option>'}).join('');
+    return '<div style="border:1px dashed #94a3b8;border-radius:10px;padding:8px;margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center"><b>Zariadenie '+(i+2)+'</b><button type="button" onclick="oDevDel('+i+')" style="color:#dc2626;font-weight:700;background:none;border:0;font-size:22px;width:36px;padding:0;margin:0">×</button></div>'+
+    '<select onchange="oDev['+i+'].typ=this.value" style="width:100%;margin:4px 0">'+opts.replace('<option></option>','<option value="">-- Typ zariadenia --</option>')+'</select>'+
+    '<div style="display:flex;gap:6px"><input type="text" list="oRoomList" placeholder="Miesto (izba)" value="'+esc(d.miesto||'')+'" oninput="oDev['+i+'].miesto=this.value" style="flex:1 1 0;min-width:0;width:auto;margin:0"><input type="text" inputmode="decimal" placeholder="kW" value="'+esc(d.kw||'')+'" oninput="oDev['+i+'].kw=this.value" style="flex:0 0 76px;width:76px;min-width:0;margin:0"></div></div>'}).join('');
+}
+function oDevAdd(){oDev.push({typ:'',kw:'',miesto:''});oDevUi()}
+function oDevDel(i){oDev.splice(i,1);oDevUi()}
 var oUnits=[];
 function oUnitTxt(o){return (o.jednotky||[]).map(function(u,i){return (i+2)+'. '+[u.miesto,u.kw?u.kw+' kW':''].filter(Boolean).join(' · ')}).filter(function(t){return t.length>3}).join('; ')}
 function oUnitsUi(){
@@ -1643,7 +1655,7 @@ function oUnitsUi(){
 }
 function oUnitAdd(){oUnits.push({miesto:'',kw:''});oUnitsUi()}
 function oUnitDel(i){oUnits.splice(i,1);oUnitsUi()}
-var OL=[['zariadenie','Typ zariadenia'],['kw','Výkon (kW)'],['budova','Typ budovy'],['stena','Stena'],['vnutorna','Vnútorná jednotka'],['vonkajsia','Vonkajšia jednotka'],['elektro','Elektrické pripojenie'],['odvod','Odvod kondenzátu'],['poznamky','Poznámky']];
+var OL=[['zariadenie','Typ zariadenia'],['kw','Výkon (kW)'],['budova','Typ budovy'],['stena','Stena'],['vnutorna','Vnútorná jednotka'],['vonkajsia','Vonkajšia jednotka'],['elektro','Elektrické pripojenie'],['odvod','Odvod kondenzátu'],['dalsieTxt','Ďalšie zariadenia'],['poznamky','Poznámky']];
 function onm(o){return o.name||((o.meno||'')+' '+(o.priezvisko||'')).trim()||'Obhliadka'}
 var oTeam=[];
 function renderObhChips(){
@@ -1675,7 +1687,7 @@ function obhFotoInit(){
 }
 function clearObhliadka(){
   swapFrom=null;if($('obhSwapBtn')){$('obhSwapBtn').style.display='none';$('obhDelBtn').style.display='none'}
-  OF.forEach(function(n){sv('o'+n,'')});oUnits=[];oUnitsUi();$('oDate').value='';$('oTime').value='';sv('oBig','');oTeam=[];if($('oMember')){$('oMember').value='';renderObhChips()}
+  OF.forEach(function(n){sv('o'+n,'')});oUnits=[];oUnitsUi();oDev=[];oDevUi();$('oDate').value='';$('oTime').value='';sv('oBig','');oTeam=[];if($('oMember')){$('oMember').value='';renderObhChips()}
   $('editingObhliadkaId').value='';$('obhliadkaSaveBtn').innerText='Uložiť obhliadku';$('obhliadkaCancelBtn').style.display='none';
   obhTmpId=null;obhFotoInit();
 }
@@ -1685,6 +1697,7 @@ function saveObhliadka(){
   o.name=(o.meno+' '+o.priezvisko).trim();
   if(!o.name){toast('Zadajte meno alebo priezvisko');return}
   o.jednotky=(o.zariadenie==='Multisplit'?oUnits:[]).filter(function(u){return (u.miesto||'').trim()||(u.kw||'').trim()}).map(function(u){return {miesto:(u.miesto||'').trim(),kw:(u.kw||'').trim()}});
+  o.dalsie=oDev.map(function(d){return {typ:d.typ||'',kw:(d.kw||'').trim(),miesto:(d.miesto||'').trim()}}).filter(function(d){return d.typ||d.kw||d.miesto});o.dalsieTxt=oDevTxt(o.dalsie);
   o.date=$('oDate').value;o.time=$('oTime').value;o.big=gv('oBig');
   if($('oMember').value)addObhMember(true);
   o.memberIds=oTeam.map(function(x){return x.id});o.memberNames=oTeam.map(function(x){return x.name});
@@ -1773,7 +1786,7 @@ function readInfo(c,o){
 function editObhliadka(id){
   var o=findById('obhliadky',id);if(!o)return;obhRead(id);
   openSection('obhliadkaSection','Obhliadky');
-  OF.forEach(function(n){sv('o'+n,o[lf(n)]||'')});oUnits=(o.jednotky||[]).map(function(u){return {miesto:u.miesto||'',kw:u.kw||''}});oUnitsUi();
+  OF.forEach(function(n){sv('o'+n,o[lf(n)]||'')});oUnits=(o.jednotky||[]).map(function(u){return {miesto:u.miesto||'',kw:u.kw||''}});oUnitsUi();oDev=(o.dalsie||[]).map(function(d){return {typ:d.typ||'',kw:d.kw||'',miesto:d.miesto||''}});oDevUi();
   if(!o.meno&&!o.priezvisko)$('oMeno').value=o.name||'';
   $('oDate').value=o.date||'';$('oTime').value=o.time||'';sv('oBig',o.big||'');fillObhMember();oTeam=(o.memberNames||[]).map(function(n,i){return {id:(o.memberIds&&o.memberIds[i])||'',name:n}});$('oMember').value='';renderObhChips();
   $('editingObhliadkaId').value=o.id;$('obhliadkaSaveBtn').innerText='Aktualizovať obhliadku';$('obhliadkaCancelBtn').style.display='block';if(isAdmin()){$('obhSwapBtn').style.display='block';$('obhDelBtn').style.display='block'}obhFotoInit();
@@ -1800,7 +1813,8 @@ function montazFromObh(id){
   var d=emptyDev();d.typ=o.zariadenie==='Tepelné čerpadlo'?'Tepelné čerpadlo':(o.zariadenie?'Klimatizácia':'');d.system=multi?'Multisplit':(o.zariadenie==='Klimatizácia'?'Split':'');d.kw=o.kw||'';
   var places=[o.vnutorna||''].concat((o.jednotky||[]).map(function(u){return [u.miesto,u.kw?u.kw+' kW':''].filter(Boolean).join(' · ')}));
   d.vnutorne=places.map(function(){return ''});d.vnutorneTyp=places;
-  renderDevices([d]);
+  var ds=[d];(o.dalsie||[]).forEach(function(x){var e=emptyDev();e.typ=x.typ==='Tepelné čerpadlo'?'Tepelné čerpadlo':(x.typ?'Klimatizácia':'');e.system=x.typ==='Multisplit'?'Multisplit':(x.typ==='Klimatizácia'?'Split':'');e.kw=x.kw||'';e.vnutorne=[''];e.vnutorneTyp=[x.miesto||''];ds.push(e)});
+  renderDevices(ds);
   mTeam=(o.memberNames||[]).map(function(n,i){return {id:(o.memberIds&&o.memberIds[i])||'',name:n}});renderMontazChips();
   mObhCur={id:o.id,text:obhText(o)};$('mPopis').value=mObhCur.text;
   toast('Údaje z obhliadky sú vložené. Doplň dátum a ulož.');
@@ -4752,7 +4766,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-02.208';
+var APP_VERSION='2026-12-02.209';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -6647,6 +6661,7 @@ setInterval(gateUpdate,600);setTimeout(gateUpdate,300);
       <select id="oStena" data-iny><option value="">-- Stena --</option><option>Betón</option><option>Tehla</option></select>
       <select id="oVnutorna" data-iny><option value="">-- Miesto zabudovania vnútornej jednotky --</option><option>Obývacia izba</option><option>Kuchyňa</option><option>Detská izba</option></select>
       <div id="oJednotkyBox" class="full-width-input" style="display:none"><div style="color:#64748b;font-size:13px">Multisplit: jedna vonkajšia a viac vnútorných jednotiek. Prvá vnútorná je vyššie (miesto) a hore (výkon), ďalšie pridaj tu.</div><div id="oJednotky"></div><button type="button" class="btn-edit" style="background:#0d9488" onclick="oUnitAdd()">➕ Pridať vnútornú jednotku</button><datalist id="oRoomList"><option value="Obývacia izba"><option value="Kuchyňa"><option value="Detská izba"><option value="Spálňa"><option value="Pracovňa"><option value="Chodba"></datalist></div>
+      <div id="oDalsieBox" class="full-width-input"><div id="oDalsie"></div><button type="button" class="btn-edit" style="background:#7c3aed" onclick="oDevAdd()">➕ Pridať ďalšie zariadenie</button></div>
       <select id="oVonkajsia" data-iny><option value="">-- Vonkajšia jednotka --</option><option>Pod okno</option><option>Na konzolu</option><option>Na nohy</option></select>
       <select id="oElektro" data-iny><option value="">-- Elektrické pripojenie --</option><option>Na istič</option><option>Na zásuvku</option></select>
       <select id="oOdvod" data-iny><option value="">-- Odvod kondenzátu --</option><option>Do zbernej nádoby</option><option>Exteriér</option><option>Interiér</option></select>
