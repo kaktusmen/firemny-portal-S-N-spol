@@ -855,8 +855,8 @@ function put(c,o,id,forceNew){
   if(c!=='spravy')logAct(isNew?'vytvoril':'upravil',c,recLabel(c,o,id));
   return col(c).doc(id).set(o,{merge:true}).catch(function(){toast('Uloženie zlyhalo!')});
 }
-function delItem(c,id){
-  if(!confirm('Naozaj zmazať túto položku? Presunie sa do koša, odkiaľ ju správca môže obnoviť.'))return;
+function delItem(c,id,quiet){
+  if(!quiet&&!confirm('Naozaj zmazať túto položku? Presunie sa do koša, odkiaľ ju správca môže obnoviť.'))return false;
   var o=findById(c,id);
   if(o){
     var data=JSON.parse(JSON.stringify(o));delete data.id;
@@ -868,6 +868,7 @@ function delItem(c,id){
   if(c==='clients'&&$('editingClientId').value===id)hideClientForm();
   if(c==='obhliadky'&&$('editingObhliadkaId').value===id)clearObhliadka();
   if(c==='montaze'&&$('editingMontazId').value===id)clearMontaz();
+  return true;
 }
 
 // ---------- Odkaz pre kolegu ----------
@@ -1533,6 +1534,7 @@ function mNearUi(){
   el.innerHTML=arr.length?'<div class="near"><b>💡 V obci '+esc(c.obec||ob)+' už technik ide:</b>'+arr.map(function(m){return '<a onclick="$(\'mDate\').value=\''+m.date+'\'">'+esc(fmtD(m.date))+'</a> · '+esc((m.memberNames||[]).join(', ')||'bez technika')+(m.time?' · '+esc(m.time):'')}).join('<br>')+'<br><small>Ťuknutím na dátum ho dosadíš.</small></div>':'<div class="near" style="background:none;color:#8e8e93">V obci '+esc(c.obec||ob||'-')+' zatiaľ nič naplánované.</div>';
 }
 function clearMontaz(){
+  swapFrom=null;if($('montazSwapBtn')){$('montazSwapBtn').style.display='none';$('montazDelBtn').style.display='none'}
   toggleNewClient(false);if($('mSteps'))mGo(1);
   ['mTitle','mClient','mDate','mTime','mMember','mDod','mTake','mPopis'].forEach(function(i){$(i).value=''});takeChips();$('mWait').checked=false;mWaitUi();$('mDraft').checked=false;$('mDraftBox').style.display=isAdmin()?'flex':'none'
   renderDevices([emptyDev()]);sv('mBig','');
@@ -1555,7 +1557,7 @@ function editMontaz(id){
   mTeam=(m.memberNames||[]).map(function(n,i){return {id:(m.memberIds&&m.memberIds[i])||'',name:n}});
   $('mMember').value='';renderMontazChips();
   showMS('montaz');mGo(1);
-  $('editingMontazId').value=m.id;$('montazSaveBtn').innerText='Aktualizovať zákazku';$('montazCancelBtn').style.display='block';
+  $('editingMontazId').value=m.id;$('montazSaveBtn').innerText='Aktualizovať zákazku';$('montazCancelBtn').style.display='block';if(isAdmin()){$('montazSwapBtn').style.display='block';$('montazDelBtn').style.display='block'}
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function saveMontaz(){
@@ -1583,6 +1585,7 @@ function saveMontaz(){
   put('montaze',Object.assign({title:t,clientId:cid||'',clientName:cl?nm(cl):newName,date:$('mDate').value,time:$('mTime').value,big:gv('mBig'),zobrat:$('mTake').value.trim(),popis:$('mPopis').value.trim(),obhId:mObhCur.id||'',obhText:mObhCur.text||'',
     zariadenia:devs,typ:'',system:'',vnutorne:[],vonkajsia:'',zarukaRoky:'',
     memberIds:mTeam.map(function(x){return x.id}),memberNames:mTeam.map(function(x){return x.name}),draft:isAdmin()?!!$('mDraft').checked:false},stX),eid);
+  swapDone('montaze');
   var isDr=isAdmin()&&$('mDraft').checked;
   var back=fromCal;
   var waO={zobrat:$('mTake').value.trim(),title:t,clientName:cl?nm(cl):newName,date:$('mDate').value,time:$('mTime').value,address:(cl?clientAddr(cl):(typeof nc!=='undefined'&&nc?nc.adresa:''))||'',memberIds:mTeam.map(function(x){return x.id})};
@@ -1671,6 +1674,7 @@ function obhFotoInit(){
   b.innerHTML=fotoSection({id:id});fotoLoad(id);
 }
 function clearObhliadka(){
+  swapFrom=null;if($('obhSwapBtn')){$('obhSwapBtn').style.display='none';$('obhDelBtn').style.display='none'}
   OF.forEach(function(n){sv('o'+n,'')});oUnits=[];oUnitsUi();$('oDate').value='';$('oTime').value='';sv('oBig','');oTeam=[];if($('oMember')){$('oMember').value='';renderObhChips()}
   $('editingObhliadkaId').value='';$('obhliadkaSaveBtn').innerText='Uložiť obhliadku';$('obhliadkaCancelBtn').style.display='none';
   obhTmpId=null;obhFotoInit();
@@ -1690,6 +1694,7 @@ function saveObhliadka(){
   if(eid){var old=findById('obhliadky',eid);if(old&&old.klientId)o.klientId=old.klientId}
   var fid=eid||obhTmpId;o.fotoCount=(fotoCache[fid]||[]).length||o.fotoCount||0;
   put('obhliadky',o,fid,!eid);
+  swapDone('obhliadky');
   clearObhliadka();toast(eid?'Obhliadka aktualizovaná!':'Obhliadka uložená!');
   openSection('obhliadkyListSection','Zoznam obhliadok','work');
 }
@@ -1771,7 +1776,7 @@ function editObhliadka(id){
   OF.forEach(function(n){sv('o'+n,o[lf(n)]||'')});oUnits=(o.jednotky||[]).map(function(u){return {miesto:u.miesto||'',kw:u.kw||''}});oUnitsUi();
   if(!o.meno&&!o.priezvisko)$('oMeno').value=o.name||'';
   $('oDate').value=o.date||'';$('oTime').value=o.time||'';sv('oBig',o.big||'');fillObhMember();oTeam=(o.memberNames||[]).map(function(n,i){return {id:(o.memberIds&&o.memberIds[i])||'',name:n}});$('oMember').value='';renderObhChips();
-  $('editingObhliadkaId').value=o.id;$('obhliadkaSaveBtn').innerText='Aktualizovať obhliadku';$('obhliadkaCancelBtn').style.display='block';obhFotoInit();
+  $('editingObhliadkaId').value=o.id;$('obhliadkaSaveBtn').innerText='Aktualizovať obhliadku';$('obhliadkaCancelBtn').style.display='block';if(isAdmin()){$('obhSwapBtn').style.display='block';$('obhDelBtn').style.display='block'}obhFotoInit();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 var mObhCur={id:'',text:''};
@@ -3930,6 +3935,48 @@ function clientDetail(c){
     '<button class="action-btn" style="background:#0d9488" onclick="clientCard(\''+esc(c.id)+'\')">📇 Zákaznícka karta (zariadenia a história)</button>'+
     clientInfo(c).filter(function(r){return r[0]!=='Zariadenia'}).map(function(r){return rh(r[0],r[1])}).join('');
 }
+
+/* ===== Zmena montáž <-> obhliadka, zrušenie (v.208) ===== */
+var swapFrom=null;
+function swapDone(newC){if(swapFrom&&swapFrom.c!==newC){var f=swapFrom;swapFrom=null;delItem(f.c,f.id,true)}}
+function cancelItem(c,id){
+  var lbl=c==='obhliadky'?'obhliadku':'zákazku';
+  if(!confirm('Zrušiť '+lbl+'? Zmizne z plánu aj od technikov a presunie sa do koša, odkiaľ ju môžeš obnoviť.'))return;
+  var cur=$('editingMontazId').value===id||$('editingObhliadkaId').value===id;
+  delItem(c,id,true);closeEvent();toast('Zrušené – nájdeš to v koši');
+  if(cur||true){try{showHomeSafe()}catch(e){}}
+}
+function showHomeSafe(){if(typeof goHome==='function')goHome();if(typeof render==='function')render()}
+function montazToObh(id){
+  var m=findById('montaze',id);if(!m)return;
+  if(m.kind){toast('Servis sa nedá zmeniť na obhliadku');return}
+  var cl=m.clientId&&findById('clients',m.clientId);
+  closeEvent();
+  openSection('obhliadkaSection','Obhliadky');clearObhliadka();
+  var full=((cl&&nm(cl))||m.clientName||'').trim(),pa=full.split(/\s+/);
+  sv('oMeno',(cl&&cl.meno)||pa[0]||'');sv('oPriezvisko',(cl&&cl.priezvisko)||pa.slice(1).join(' ')||'');
+  if(cl){sv('oAdresa',clientAddr(cl));sv('oTelefon',cl.telefon||'');sv('oEmail',cl.email||'')}
+  sv('oPoznamky',[m.popis||'',m.zobrat?('Zobrať: '+m.zobrat):''].filter(Boolean).join('\n'));
+  $('oDate').value=m.date||'';$('oTime').value=m.time||'';sv('oBig',m.big||'');
+  oTeam=(m.memberNames||[]).map(function(n,i){return {id:(m.memberIds&&m.memberIds[i])||'',name:n}});renderObhChips();
+  swapFrom={c:'montaze',id:id};
+  toast('Skontroluj údaje obhliadky a ulož. Pôvodná montáž sa zruší.');
+}
+function obhToMontaz(id){
+  var o=findById('obhliadky',id);if(!o)return;
+  montazFromObh(id);
+  $('mDate').value=o.date||'';$('mTime').value=o.time||'';
+  swapFrom={c:'obhliadky',id:id};
+  toast('Skontroluj údaje montáže a ulož. Pôvodná obhliadka sa zruší.');
+}
+function chgBtns(type,o){
+  if(!isAdmin()||(type!=='montaze'&&type!=='obhliadky'))return '';
+  var q="'"+esc(o.id)+"'";
+  return (type==='montaze'&&!o.kind?'<button class="btn-edit" style="background:#7c3aed" onclick="montazToObh('+q+')">🔁 Zmeniť na obhliadku</button>':'')+
+    (type==='obhliadky'?'<button class="btn-edit" style="background:#7c3aed" onclick="obhToMontaz('+q+')">🔁 Zmeniť na montáž</button>':'')+
+    '<button class="btn-edit" style="background:#dc2626" onclick="cancelItem(\''+type+'\','+q+')">🚫 Zrušiť</button>';
+}
+
 function showEvent(type,id,view){
   if(type==='volno'){showLeave(id);return}
   var o=findById(type,id);if(!o)return;
@@ -3969,7 +4016,7 @@ function showEvent(type,id,view){
   }
   var h=((type==='montaze'||type==='obhliadky')&&needsAck(o)?'<button class="action-btn" style="background:#16a34a" onclick="ackItem(\''+type+'\',\''+esc(o.id)+'\')">👍 Beriem na vedomie'+(o.chg?' (zmenený termín/tím)':'')+'</button>':'')+info+readInfo(type,o)+((type==='montaze')?waJobBtns(o):'')+(typeof stB!=='undefined'?stB:'')+(type==='montaze'?fotoSection(o):'')+(info?'<div class="modal-sep"></div>':'')+
     (c?clientDetail(c):(type==='obhliadky'?'':'<div class="modal-row">Karta klienta sa nenašla.</div>'))+
-    (type==='obhliadky'?fotoSection(o):'')+'<div class="modal-actions">'+(lastDay?'<button class="btn-delete" style="background:#0d9488" onclick="openDay(\''+lastDay+'\')">⬅ Späť na deň</button>':'')+(typeof edO!=='undefined'?edO:'')+(c?'<button class="btn-edit" onclick="closeEvent();editClient(\''+esc(c.id)+'\')">Upraviť klienta</button>':'')+
+    (type==='obhliadky'?fotoSection(o):'')+'<div class="modal-actions">'+(lastDay?'<button class="btn-delete" style="background:#0d9488" onclick="openDay(\''+lastDay+'\')">⬅ Späť na deň</button>':'')+(typeof edO!=='undefined'?edO:'')+chgBtns(type,o)+(c?'<button class="btn-edit" onclick="closeEvent();editClient(\''+esc(c.id)+'\')">Upraviť klienta</button>':'')+
     '<button class="btn-delete" style="background:#64748b" onclick="closeEvent()">Zavrieť</button></div>';
   if(type==='montaze'){
     var oq="'"+esc(o.id)+"'",bk='<div class="modal-actions"><button class="btn-delete" style="background:#64748b" onclick="showEvent(\'montaze\','+oq+')">‹ Späť</button></div>';
@@ -4705,7 +4752,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-11-27.207';
+var APP_VERSION='2026-12-02.208';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -6465,6 +6512,8 @@ setInterval(gateUpdate,600);setTimeout(gateUpdate,300);
     </div>
     <div class="modal-actions" id="mNav" style="flex-wrap:wrap;margin:12px 0"><button class="btn-edit" id="mBack" style="background:#64748b" onclick="mGo(1)">‹ Späť</button><button class="btn-edit" id="mNext" style="background:#0d9488;flex:1" onclick="mGo(5)">Ďalej ›</button></div>
     <button class="back-btn" id="montazCancelBtn" style="display:none" onclick="clearMontaz()">✖ Zrušiť úpravu</button>
+    <button class="back-btn" id="montazSwapBtn" style="display:none;color:#7c3aed" onclick="montazToObh($('editingMontazId').value)">🔁 Zmeniť na obhliadku</button>
+    <button class="back-btn" id="montazDelBtn" style="display:none;color:#dc2626" onclick="cancelItem('montaze',$('editingMontazId').value)">🚫 Zrušiť túto montáž</button>
     </div>
     <div id="msServis" style="display:none">
       <button class="back-btn" onclick="showMS('choice')">⬅ Späť</button>
@@ -6606,6 +6655,8 @@ setInterval(gateUpdate,600);setTimeout(gateUpdate,300);
     <div id="oFotoBox"></div>
     <button class="action-btn" id="obhliadkaSaveBtn" onclick="saveObhliadka()">Uložiť obhliadku</button>
     <button class="back-btn" id="obhliadkaCancelBtn" style="display:none" onclick="clearObhliadka()">✖ Zrušiť úpravu</button>
+    <button class="back-btn" id="obhSwapBtn" style="display:none;color:#7c3aed" onclick="obhToMontaz($('editingObhliadkaId').value)">🔁 Zmeniť na montáž</button>
+    <button class="back-btn" id="obhDelBtn" style="display:none;color:#dc2626" onclick="cancelItem('obhliadky',$('editingObhliadkaId').value)">🚫 Zrušiť túto obhliadku</button>
   </div>
 
   <div id="obhliadkyListSection" class="section-content">
