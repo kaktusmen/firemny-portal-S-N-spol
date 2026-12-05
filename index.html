@@ -706,7 +706,7 @@ function installDate(c){
   });
   return best;
 }
-function serviceDates(c){
+function serviceDatesRaw(c){
   var y=parseInt(c.zarukaRoky,10),m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(installDate(c));
   if(!m||!y||y<1)return [];
   var out=[];
@@ -717,6 +717,9 @@ function serviceDates(c){
   return out;
 }
 function fmtD(ds){var a=ds.split('-');return +a[2]+'.'+ +a[1]+'.'+a[0]}
+function ovD(o,arr){var p=(o&&o.servisPosun)||{};return arr.map(function(d){return p[d]||d}).sort()}
+function serviceDates(c){return ovD(c,serviceDatesRaw(c))}
+function montazServiceDates(m){return ovD(m,montazServiceDatesRaw(m))}
 function serviceText(c){var a=serviceDates(c);return a.length?a.map(fmtD).join(', '):'-'}
 function telA(v){if(!v)return '-';return '<a href="tel:'+esc(String(v).replace(/[^\d+]/g,''))+'">'+esc(v)+'</a>'}
 function mailA(v){if(!v)return '-';return '<a href="mailto:'+esc(v)+'">'+esc(v)+'</a>'}
@@ -1989,7 +1992,7 @@ function montazWarrantyEnd(m){
   var e=devicesOf(m).map(function(d){return devEnd(m,d)}).filter(Boolean).sort();
   return e.length?e[e.length-1]:'';
 }
-function montazServiceDates(m){
+function montazServiceDatesRaw(m){
   var a=/^(\d{4})-(\d{2})-(\d{2})$/.exec(m.date||'');
   if(m.kind||!a)return [];
   var set={};
@@ -3001,6 +3004,74 @@ function dueItems(){
   }
   return out;
 }
+/* ===== Plán servisov mimo voľného obdobia (v.213) ===== */
+function servisCfg(){var x=dbData.nastavenia.filter(function(n){return n.id==='servis'})[0]||{};return {mesiace:Array.isArray(x.mesiace)&&x.mesiace.length?x.mesiace:[3,4,10,11],maxDen:parseInt(x.maxDen,10)||3}}
+var MES=['Január','Február','Marec','Apríl','Máj','Jún','Júl','August','September','Október','November','December'];
+function servisCfgSave(){
+  var m=[];for(var i=1;i<=12;i++)if($('svM'+i)&&$('svM'+i).checked)m.push(i);
+  if(!m.length){toast('Vyber aspoň jeden mesiac');return}
+  put('nastavenia',{mesiace:m,maxDen:parseInt($('svMax').value,10)||3},'servis');toast('Voľné obdobie uložené');setTimeout(renderDue,80);
+}
+function svOk(ds,cfg){var d=new Date(ds+'T12:00:00');return cfg.mesiace.indexOf(d.getMonth()+1)>-1}
+function svLoad(ds,extra){return serviceItemsOn(ds).length+dbData.montaze.filter(function(m){return m.date===ds&&!m.kind}).length+(extra[ds]||0)}
+function svPlanItems(){
+  var cfg=servisCfg(),today=ymd(new Date()),end=ymd(new Date(Date.now()+365*864e5)),out=[],used={};
+  function add(kind,o,raws,name,tel,adr){
+    var p=o.servisPosun||{};
+    raws.forEach(function(raw){
+      var cur=p[raw]||raw;if(cur<today||cur>end)return;
+      out.push({kind:kind,id:o.id,raw:raw,cur:cur,name:name,tel:tel,adr:adr,ok:svOk(cur,cfg)});
+    });
+  }
+  dbData.montaze.forEach(function(m){if(m.kind)return;var c=clientOfMontaz(m);add('m',m,montazServiceDatesRaw(m),c?nm(c):(m.clientName||m.title||'Montáž'),(c&&c.telefon)||m.telefon||'',c?clientAddr(c):'')});
+  dbData.clients.forEach(function(c){if(hasMontazWarranty(c))return;add('c',c,serviceDatesRaw(c),nm(c),c.telefon||'',clientAddr(c))});
+  out.sort(function(a,b){return a.cur.localeCompare(b.cur)});
+  var extra={};
+  out.forEach(function(x){
+    if(x.ok)return;
+    var best='',bd=1e9,r=new Date(x.raw+'T12:00:00');
+    for(var k=-150;k<=24;k++){
+      var d=new Date(r.getTime()+k*864e5),ds=ymd(d),wd=d.getDay();
+      if(ds<=today||wd===0||wd===6||!svOk(ds,cfg)||svLoad(ds,extra)>=cfg.maxDen)continue;
+      var diff=Math.abs(k);if(diff<bd){bd=diff;best=ds}
+    }
+    x.sug=best;if(best)extra[best]=(extra[best]||0)+1;
+  });
+  return out;
+}
+function svMove(kind,id,raw,ds){
+  var c=kind==='m'?'montaze':'clients',o=findById(c,id);if(!o)return;
+  var p=Object.assign({},o.servisPosun||{});p[raw]=ds;
+  put(c,{servisPosun:p},id);
+}
+function svAccept(kind,id,raw,ds){svMove(kind,id,raw,ds);toast('Servis presunutý na '+fmtD(ds));setTimeout(renderDue,100)}
+function svAcceptAll(){
+  var n=0;svPlanItems().forEach(function(x){if(!x.ok&&x.sug){svMove(x.kind,x.id,x.raw,x.sug);n++}});
+  toast(n?('Presunutých servisov: '+n):'Niet čo presunúť');setTimeout(renderDue,150);
+}
+function svSms(x){
+  var f=firmaData();
+  return 'Dobrý deň, blíži sa záručný servis Vašej klimatizácie. Mohli by sme prísť '+fmtD(x.sug||x.cur)+'? Dajte nám prosím vedieť, či Vám termín vyhovuje. '+(f.nazov||'Úsporné klímy S&N');
+}
+function svPlanHtml(){
+  if(!isAdmin())return '';
+  var cfg=servisCfg(),items=svPlanItems(),bad=items.filter(function(x){return !x.ok});
+  var h='<h3>🗓 Plán servisov (12 mesiacov)</h3><div class="day-row" style="cursor:default;border-left-color:#0d9488"><b>Voľné obdobie firmy</b><div style="display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0">'+
+    MES.map(function(n,i){return '<label style="white-space:nowrap"><input type="checkbox" id="svM'+(i+1)+'"'+(cfg.mesiace.indexOf(i+1)>-1?' checked':'')+'> '+n+'</label>'}).join('')+'</div>'+
+    '<label>Max. počet prác na deň (pri plánovaní): <input type="number" id="svMax" min="1" max="10" value="'+cfg.maxDen+'" style="width:64px"></label>'+
+    '<div class="modal-actions" style="margin-top:6px"><button class="btn-edit" style="background:#16a34a" onclick="servisCfgSave()">💾 Uložiť</button></div></div>';
+  if(!bad.length)return h+'<div class="td-none">Všetky servisy v najbližších 12 mesiacoch vychádzajú vo voľnom období.</div>';
+  h+='<div style="color:#64748b;font-size:.88rem;margin:6px 0">Servisy mimo voľného obdobia. Návrh je v rámci záruky: najviac 150 dní skôr alebo do posledného dňa pred koncom záručného roka (365 dní od montáže), len v pracovné dni a pri nízkom vyťažení.</div>';
+  if(bad.some(function(x){return x.sug}))h+='<div class="modal-actions"><button class="btn-edit" style="background:#16a34a" onclick="if(confirm(\'Presunúť všetky servisy na navrhnuté termíny?\'))svAcceptAll()">✅ Prijať všetky návrhy</button></div>';
+  return h+bad.map(function(x){
+    var tel=String(x.tel||'').replace(/\s+/g,''),q="'"+x.kind+"','"+esc(x.id)+"','"+x.raw+"'";
+    return '<div class="day-row" style="border-left-color:#d97706;cursor:default"><b>🛠 '+esc(fmtD(x.cur))+' – '+esc(x.name)+'</b><span>'+esc(x.adr||'')+(x.tel?' · '+esc(x.tel):'')+'</span>'+
+      (x.sug?'<div style="margin:4px 0;color:#15803d"><b>💡 Návrh: '+esc(fmtD(x.sug))+'</b></div>':'<div style="margin:4px 0;color:#b91c1c">Žiadny vhodný termín v rámci záruky.</div>')+
+      '<div class="modal-actions" style="flex-wrap:wrap;margin-top:4px">'+(x.sug?'<button class="btn-edit" style="background:#16a34a" onclick="svAccept('+q+',\''+x.sug+'\')">📅 Presunúť</button>':'')+
+      (tel&&x.sug?'<a class="btn-edit" style="background:#2563eb;text-decoration:none" href="sms:'+esc(tel)+'?&body='+encodeURIComponent(svSms(x))+'">💬 SMS s návrhom</a>':'')+
+      (tel?'<a class="btn-edit" style="background:#475569;text-decoration:none" href="tel:'+esc(tel)+'">📞 Zavolať</a>':'')+'</div></div>';
+  }).join('');
+}
 function renderDue(){
   var el=$('dueList'),t=$('dueTile');if(!el)return;
   var a=dueItems();
@@ -3019,7 +3090,7 @@ function renderDue(){
       '<div class="modal-actions" style="margin-top:6px;flex-wrap:wrap">'+(tel?'<a class="btn-edit" style="background:#16a34a;text-decoration:none" '+mk+' href="tel:'+esc(tel)+'">📞 Zavolať</a><a class="btn-edit" style="background:#2563eb;text-decoration:none" '+mk+' href="sms:'+esc(tel)+'?&body='+encodeURIComponent(sms)+'">💬 SMS</a>':'<span class="td-none">bez telefónu</span>')+
       (ri?'<button class="btn-edit" style="background:#64748b" onclick="unmarkRem(\''+rk+'\')">↩ Zrušiť označenie</button>':'<button class="btn-edit" style="background:#0d9488" '+mk+'>✔ Označiť ako kontaktovaného</button>')+
       '<button class="btn-edit" style="background:#475569" onclick="showEvent(\''+(x.cid?'clients':'montaze')+'\',\''+esc(x.cid||x.mid)+'\')">Detail</button></div></div>';
-  }).join('')||'<div class="td-none">Žiadne servisy v najbližších 30 dňoch.</div>');
+  }).join('')||'<div class="td-none">Žiadne servisy v najbližších 30 dňoch.</div>')+svPlanHtml();
 }
 var rtOrder={},rtInit=false;
 function mAddr(m){
@@ -4813,7 +4884,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-05.212';
+var APP_VERSION='2026-12-05.214';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
