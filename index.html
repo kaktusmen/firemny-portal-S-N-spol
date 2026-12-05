@@ -3258,6 +3258,10 @@ function burnItems(){
     var tn=(m.memberNames||[]).join(', ');
     out.push({k:'late',c:'#b91c1c',tx:'🔴 Po termíne: '+(m.title||m.clientName||'zákazka'),sub:fmtD(m.date)+(tn?' · '+tn:'')+' · nie je hotová',act:"showEvent('montaze','"+m.id+"')"});
   });
+  dbData.obhliadky.forEach(function(o){
+    if(!isLate('obhliadky',o)||o.date<d60)return;
+    out.push({k:'late',c:'#b91c1c',tx:'🔴 Po termíne: obhliadka '+esc(onm(o)),sub:fmtD(o.date)+' · nie je vykonaná',act:"showEvent('obhliadky','"+o.id+"')"});
+  });
   // pripomen klientovi (SMS este neposlana) – dnes az o 2 dni
   var dp2=ymd(new Date(t.getFullYear(),t.getMonth(),t.getDate()+2));
   dbData.montaze.forEach(function(m){
@@ -4008,6 +4012,31 @@ function chgBtns(type,o){
     '<button class="btn-edit" style="background:#dc2626" onclick="cancelItem(\''+type+'\','+q+')">🚫 Zrušiť</button>';
 }
 
+/* ===== Po termíne – upozornenie a návrh nového termínu (v.212) ===== */
+function isLate(type,o){
+  if(!o||!o.date||o.draft)return false;
+  if(o.date>=ymd(new Date()))return false;
+  if(type==='montaze')return o.stav!=='Hotová';
+  if(type==='obhliadky')return !o.vykonana;
+  return false;
+}
+function sugDate(){
+  var d=new Date();if(d.getHours()>=15)d.setDate(d.getDate()+1);
+  while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()+1);
+  return ymd(d);
+}
+function lateDays(o){return Math.max(1,Math.round((new Date(ymd(new Date())+'T00:00:00')-new Date(o.date+'T00:00:00'))/864e5))}
+function lateBox(type,o){
+  if(!isLate(type,o))return '';
+  var sd=sugDate(),n=lateDays(o),q="'"+esc(type)+"','"+esc(o.id)+"'";
+  return '<div class="modal-row" style="background:#fef2f2;border-left:4px solid #dc2626;border-radius:8px;padding:10px 12px;color:#991b1b"><b>⚠️ Po termíne o '+n+(n===1?' deň':(n<5?' dni':' dní'))+'</b> (bolo '+esc(fmtD(o.date))+(o.time?' o '+esc(o.time):'')+'). '+(type==='montaze'?'Zákazka nie je hotová.':'Obhliadka nie je označená ako vykonaná.')+
+    (isAdmin()?'<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn-edit" style="background:#16a34a" onclick="lateMove('+q+',\''+sd+'\')">📅 Presunúť na '+esc(fmtD(sd))+'</button><button class="btn-edit" style="background:#2563eb" onclick="quickSched('+q+')">✏️ Iný termín</button></div>':'<div style="margin-top:6px;color:#475569">Dohodni nový termín so správcom.</div>')+'</div>';
+}
+function lateMove(cn,id,ds){
+  var o=findById(cn,id);if(!o)return;
+  put(cn,{date:ds},id);toast('Termín presunutý na '+fmtD(ds));
+  setTimeout(function(){if($('eventModal').style.display==='flex')showEvent(cn,id)},80);
+}
 function showEvent(type,id,view){
   if(type==='volno'){showLeave(id);return}
   var o=findById(type,id);if(!o)return;
@@ -4064,6 +4093,7 @@ function showEvent(type,id,view){
       bt('✏️','Úpravy, tím, protokol',"showEvent('montaze',"+oq+",'edit')",'#475569')+'</div>'+
       '<div class="modal-actions">'+(lastDay?'<button class="btn-delete" style="background:#0d9488" onclick="openDay(\''+lastDay+'\')">⬅ Späť na deň</button>':'')+'<button class="btn-delete" style="background:#64748b" onclick="closeEvent()">Zavrieť</button></div>'}
   }
+  if(!view||view==='edit'){var lb=lateBox(type,o);if(lb){var hp=h.indexOf('</h3>');h=hp>-1?h.slice(0,hp+5)+lb+h.slice(hp+5):lb+h}}
   $('eventModalBody').innerHTML=h;$('eventModal').style.display='flex';
   if(type==='montaze'||type==='obhliadky')fotoLoad(o.id);
 }
@@ -4783,7 +4813,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-02.211';
+var APP_VERSION='2026-12-05.212';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -5021,6 +5051,8 @@ function dayRow(e,cp){
     }
   }
   var dn=e.type==='montaze'&&(findById('montaze',e.id)||{}).stav==='Hotová';
+  var lt=(e.type==='montaze'||e.type==='obhliadky')&&isLate(e.type,findById(e.type,e.id));
+  if(lt)adr+='<div style="margin-top:4px;color:#b91c1c;font-weight:600;font-size:.88rem">⚠️ Po termíne – ťukni a navrhni nový termín</div>';
   return '<div class="day-row'+(dn?' dr-done':'')+'" style="border-left-color:'+(dn?'#94a3b8':e.color)+'" onclick="showEvent(\''+e.type+'\',\''+esc(e.id)+'\')"><b>'+(e.time?'<i class="tm" style="font-style:normal">'+esc(e.time)+'</i>':'')+(e.type==='montaze'&&findById('montaze',e.id)?stavPill(findById('montaze',e.id)):'')+esc(e.text)+(e.type==='montaze'&&findById('montaze',e.id)?'<span class="avs">'+techAvs(findById('montaze',e.id).memberNames)+'</span>':'')+'</b>'+(e.sub?'<span>'+esc(e.sub)+'</span>':'')+(e.type==='montaze'?dayAck(findById('montaze',e.id)):'')+adr+q+'</div>';
 }
 function msgForMe(x){
