@@ -624,6 +624,21 @@ html[data-theme=dark] .trip-box span{color:#a1a1aa!important}
  html[data-lay] body .cal-event-card{font-size:.82rem;padding:4px 7px}
  html[data-lay] body #pageTitle{font-size:1.9rem}
 }
+
+/* BETA mobil (správca): spodná lišta Dnes, Kalendár, Zákazky, Obhliadky, Klienti, Viac */
+@media(max-width:999px){
+ html[data-lay=new] body:not(.is-tech) #tabBar{justify-content:space-around;padding-left:2px;padding-right:2px}
+ html[data-lay=new] body:not(.is-tech) #tabBar button{flex:1 1 0;max-width:none;min-width:0;font-size:.64rem;white-space:nowrap}
+ html[data-lay=new] body:not(.is-tech) #tabBar button[data-t=home]{order:1}
+ html[data-lay=new] body:not(.is-tech) #tabBar button[data-t=cal]{display:flex!important;order:2}
+ html[data-lay=new] body:not(.is-tech) #tabBar button[data-t=zak]{order:3}
+ html[data-lay=new] body:not(.is-tech) #tabBar button.bx[data-s=obhliadkyListSection]{display:flex!important;order:4}
+ html[data-lay=new] body:not(.is-tech) #tabBar button[data-t=clients]{order:5}
+ html[data-lay=new] body:not(.is-tech) #tabBar button[data-t=more]{display:flex!important;order:6}
+ html[data-lay=new] body:not(.is-tech) #tabBar button[data-t=tim],html[data-lay=new] body:not(.is-tech) #tabBar button.bx[data-s=calendarSection]{display:none!important}
+ html[data-lay] body #pageTitle{font-size:1.55rem;max-width:58%}
+ html[data-lay=new] body:not(.is-tech) #tabBar #tabPlus{position:fixed!important;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));top:auto!important;margin:0!important;width:56px!important;height:56px!important;flex:none!important;border-radius:50%!important;box-shadow:0 6px 18px rgba(0,0,0,.28);z-index:950;order:0}
+}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -6096,7 +6111,6 @@ setInterval(gateUpdate,600);setTimeout(gateUpdate,300);
       if(x[5])b.setAttribute('data-s',x[5]);b.setAttribute('onclick',x[2]);b.innerHTML='<span>'+x[0]+'</span>'+x[1];
       bar.insertBefore(b,more);
     });
-    if(more){var sp=more.querySelector('span');more.lastChild.nodeType===3&&(more.lastChild.textContent='Viac a nastavenia')}
   }
 
   function hl(){
