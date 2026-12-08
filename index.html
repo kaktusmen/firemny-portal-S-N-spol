@@ -5185,7 +5185,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-08.226';
+var APP_VERSION='2026-12-08.227';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -6380,7 +6380,7 @@ setInterval(gateUpdate,600);setTimeout(gateUpdate,300);
   function key(k,title,fn){
     if(restoring){return}
     var i=tabs.findIndex(function(t){return t.k===k});
-    if(i<0){tabs.push({k:k,t:title,fn:fn});if(tabs.length>8){var d=tabs.findIndex(function(t,j){return j!==tabs.length-1});tabs.splice(d,1)}i=tabs.findIndex(function(t){return t.k===k})}
+    if(i<0){tabs.push({k:k,t:title,fn:fn});if(tabs.length>8){var d=tabs.findIndex(function(t,j){return j!==tabs.length-1&&!t.pin});if(d>-1)tabs.splice(d,1)}i=tabs.findIndex(function(t){return t.k===k})}
     else{tabs[i].fn=fn;tabs[i].t=title}
     cur=i;
     if(hist[hi]!==k){hist=hist.slice(0,hi+1);hist.push(k);hi=hist.length-1}
@@ -6389,16 +6389,18 @@ setInterval(gateUpdate,600);setTimeout(gateUpdate,300);
   function run(k){var t=tabs.find(function(x){return x.k===k});if(!t)return;restoring=true;try{t.fn()}catch(e){}restoring=false;cur=tabs.indexOf(t);draw()}
   function draw(){
     var bt=document.getElementById('bTabs');if(!bt)return;
-    bt.innerHTML=tabs.map(function(t,i){return '<div class="btab'+(i===cur?' on':'')+'" data-i="'+i+'"><span>'+icon(t.t)+'</span><i data-x="'+i+'">×</i></div>'}).join('');
+    bt.innerHTML=tabs.map(function(t,i){return '<div class="btab'+(i===cur?' on':'')+'" data-i="'+i+'"><span>'+icon(t.t)+'</span>'+(t.pin?'':'<i data-x="'+i+'">×</i>')+'</div>'}).join('');
     document.getElementById('bBk').disabled=hi<=0;document.getElementById('bFw').disabled=hi>=hist.length-1;
   }
   function hgo(d){var n=hi+d;if(n<0||n>=hist.length)return;hi=n;run(hist[hi])}
   function closeTab(i){
-    if(tabs.length<2)return;var wasCur=(i===cur),k=tabs[i].k;tabs.splice(i,1);hist=hist.filter(function(x){return x!==k});hi=Math.min(hi,hist.length-1);
+    if(tabs.length<2||tabs[i].pin)return;var wasCur=(i===cur),k=tabs[i].k;tabs.splice(i,1);hist=hist.filter(function(x){return x!==k});hi=Math.min(hi,hist.length-1);
     if(wasCur){var n=tabs.length-1;cur=n;hist.push(tabs[n].k);hi=hist.length-1;run(tabs[n].k)}else{cur=tabs.findIndex(function(t){return t.k===hist[hi]});draw()}
   }
   function wrap(name,mk){var o=window[name];if(typeof o!=='function')return;window[name]=function(){var r=o.apply(this,arguments);try{mk.apply(null,arguments)}catch(e){}return r}}
   wrap('showHome',function(){key('home','Dnes',function(){showHome()})});
+  window._bDropHome=function(){tabs=tabs.filter(function(t){return t.k!=='home'});hist=hist.filter(function(x){return x!=='home'});hi=hist.length-1;cur=tabs.findIndex(function(t){return t.k===hist[hi]});draw()};
+  var _gh=window.goHome;if(typeof _gh==='function')window.goHome=function(){if(window.innerWidth>=1000)openSection('calendarSection','Kalendár udalostí','');else _gh.apply(this,arguments)};
   wrap('showMore',function(){key('more','Viac',function(){showMore()})});
   wrap('openSection',function(id,title,from){if(id==='searchSection')return;key('s:'+id,title||id,function(){openSection(id,title,from)})});
   function panelSync(){var m=document.getElementById('eventModal');var on=m&&(m.style.display==='flex'||m.style.display==='block');document.body.classList.toggle('bpanel',!!on&&window.innerWidth>=1000)}
@@ -6418,7 +6420,8 @@ setInterval(gateUpdate,600);setTimeout(gateUpdate,300);
     var tb=document.createElement('div');tb.id='bTabs';
     var sr=document.createElement('div');sr.id='bSr';
     document.body.appendChild(top);document.body.appendChild(tb);document.body.appendChild(sr);
-    document.getElementById('bHome').onclick=function(){showHome()};
+    document.getElementById('bHome').onclick=function(){if(window.innerWidth>=1000)openSection('calendarSection','Kalendár udalostí','');else showHome()};
+    if(window.innerWidth>=1000){tabs.unshift({k:'s:calendarSection',t:'Kalendár udalostí',pin:1,fn:function(){openSection('calendarSection','Kalendár udalostí','')}});draw()}
     document.getElementById('bBk').onclick=function(){hgo(-1)};document.getElementById('bFw').onclick=function(){hgo(1)};
     document.getElementById('bNew').onclick=function(){fabToggle()};
     document.getElementById('bq').addEventListener('input',srch);document.getElementById('bq').addEventListener('focus',srch);
@@ -6442,7 +6445,7 @@ setInterval(gateUpdate,600);setTimeout(gateUpdate,300);
     try{
       if(typeof me!=='undefined'&&me&&dbData.members.length&&typeof scr!=='undefined'&&scr==='home'&&document.getElementById('calendarSection')){
         done=true;clearInterval(iv);
-        if(window.innerWidth>=1000)openSection('calendarSection','Kalendár udalostí','');
+        if(window.innerWidth>=1000){openSection('calendarSection','Kalendár udalostí','');if(window._bDropHome)window._bDropHome()}
       }
     }catch(e){}
   },300);
