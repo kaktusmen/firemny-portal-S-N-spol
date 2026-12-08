@@ -2762,6 +2762,41 @@ function openDoc(html){
   var w=window.open('','_blank');if(!w){toast('Povoľte vyskakovacie okná');return}
   w.document.open();w.document.write(html);w.document.close();
 }
+
+function pdfLib(){
+  return new Promise(function(ok,no){
+    if(window.html2pdf)return ok();
+    var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+    sc.onload=function(){window.html2pdf?ok():no()};sc.onerror=no;document.head.appendChild(sc);
+  });
+}
+function pdfShare(html,title,fname,mail,text){
+  toast('Pripravujem PDF…');
+  var fb=function(){toast('PDF sa nepodarilo vytvoriť, posielam text');shareDoc(title,text,mail)};
+  pdfLib().then(function(){
+    var doc=new DOMParser().parseFromString(html,'text/html');
+    var css=Array.prototype.map.call(doc.querySelectorAll('style'),function(x){return x.textContent}).join('\n').replace(/@media\s+print\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g,'');
+    css=css.replace(/(^|\})\s*([^{}@]+)\{/g,function(m,a,sel){return a+sel.split(',').map(function(q){q=q.trim();return q==='body'||q==='html'?'.pdfroot':'.pdfroot '+q}).join(',')+'{'});
+    Array.prototype.forEach.call(doc.querySelectorAll('.np'),function(x){x.remove()});
+    var root=document.createElement('div');
+    root.style.cssText='position:fixed;left:-9999px;top:0;width:794px;background:#fff';
+    root.innerHTML='<style>'+css+'</style><div class="pdfroot" style="width:700px;box-sizing:border-box;background:#fff">'+doc.body.innerHTML+'</div>';
+    document.body.appendChild(root);
+    var imgs=Array.prototype.map.call(root.querySelectorAll('img'),function(i){return i.complete?1:new Promise(function(r){i.onload=i.onerror=r})});
+    Promise.all(imgs).then(function(){return window.html2pdf().set({margin:8,filename:fname,image:{type:'jpeg',quality:.92},html2canvas:{scale:2,useCORS:true,windowWidth:794},jsPDF:{unit:'mm',format:'a4'},pagebreak:{mode:['css','legacy'],avoid:['tr','.sig','img']}}).from(root.querySelector('.pdfroot')).outputPdf('blob')}).then(function(blob){
+      root.remove();
+      var file=new File([blob],fname,{type:'application/pdf'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        navigator.share({files:[file],title:title,text:text}).catch(function(){});
+      }else{
+        var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();
+        setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);
+        toast('PDF stiahnuté – pripoj ho k e-mailu');
+        setTimeout(function(){location.href='mailto:'+encodeURIComponent(mail||'')+'?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(text+'\n\n(PDF protokol je v priečinku Stiahnuté – pripoj ho k správe.)')},900);
+      }
+    }).catch(function(){try{root.remove()}catch(e){}fb()});
+  }).catch(fb);
+}
 function shareDoc(title,text,mail){
   if(navigator.share){navigator.share({title:title,text:text}).catch(function(){});return}
   location.href='mailto:'+encodeURIComponent(mail||'')+'?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(text);
@@ -4236,16 +4271,17 @@ function protText(o){
   var P=PROT[o.type]||{t:'Protokol'};
   return P.t+' '+protNoP(o)+'\n'+protRows(o).map(function(r){return r[0]+': '+r[1]}).join('\n')+((o.chk||[]).length?'\n\nKontrolný zoznam:\n'+o.chk.map(function(x){return '✔ '+x}).join('\n'):'');
 }
-function protShare(o){var c=findById('clients',o.clientId)||{};shareDoc((PROT[o.type]?PROT[o.type].t:'Protokol')+' '+protNoP(o),protText(o),c.email||'')}
-function protPrint(o){
+function protShare(o){protPrint(o,true)}
+function protPrint(o,asPdf){
   var P=PROT[o.type]||{t:'Protokol',chk:[]};
-  var w=window.open('','_blank');if(!w){toast('Povoľte vyskakovacie okná');return}
+  var w=asPdf?null:window.open('','_blank');if(!asPdf&&!w){toast('Povoľte vyskakovacie okná');return}
   var sb=function(img,l){return '<div class="sb"><div class="si">'+(sigOk(img)?'<img src="'+img+'">':'')+'</div><div class="sl">'+l+'</div></div>'};
   var chk=(P.chk||[]).length?'<table><tr><th colspan="2">Kontrolný zoznam</th></tr>'+P.chk.map(function(l){var on=(o.chk||[]).indexOf(l)>-1;return '<tr><td style="width:40px;text-align:center">'+(on?'✔':'—')+'</td><td>'+esc(l)+'</td></tr>'}).join('')+'</table>':'';
   var h='<!DOCTYPE html><html lang="sk"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(P.t)+'</title><style>.lh{display:flex;gap:16px;align-items:center;border-bottom:2px solid #0d9488;padding-bottom:10px;margin-bottom:10px}.lh img{height:64px}.lh div{font-size:13px;line-height:1.4}th{border:1px solid #bbb;padding:8px;text-align:left;font-size:14px;background:#f3f4f6}body{font-family:Arial,sans-serif;margin:24px;color:#111}h1{font-size:22px;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:14px}td{border:1px solid #bbb;padding:8px;vertical-align:top;font-size:14px;white-space:pre-wrap}td:first-child{width:32%;background:#f3f4f6;font-weight:bold}.sig{display:flex;gap:30px;margin-top:40px}.sb{flex:1}.si{height:90px;display:flex;align-items:flex-end;justify-content:center}.si img{max-height:88px;max-width:100%}.sl{border-top:1px solid #111;padding-top:6px;font-size:13px;text-align:center}@media print{.np{display:none}}</style></head><body>'+letterhead()+'<h1>'+esc(P.t)+'</h1><div>Č. '+esc(protNoP(o))+'</div><table>'+
     protRows(o).map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>'}).join('')+'</table>'+chk+
     '<div class="sig">'+sb(o.podpisT,'Technik')+sb(o.podpisZ,'Zákazník')+'</div>'+(o.podpisAt?'<p style="font-size:12px;color:#555">Podpísané: '+esc(new Date(o.podpisAt).toLocaleString('sk-SK'))+'</p>':'')+
     '<p class="np" style="margin-top:24px"><button onclick="window.print()" style="padding:10px 16px;font-size:15px">🖨 Tlačiť / Uložiť ako PDF</button></p></body></html>';
+  if(asPdf){var c1=findById('clients',o.clientId)||{};pdfShare(h,P.t+' '+protNoP(o),P.t.replace(/\s+/g,'_')+'_'+protNoP(o)+'.pdf',c1.email||'',protText(o));return}
   w.document.open();w.document.write(h);w.document.close();
 }
 
@@ -4629,12 +4665,12 @@ function protText(m){
 function shareProt(id){
   var m=findById('montaze',id);if(!m)return;
   var c=m.clientId?findById('clients',m.clientId):clientOfMontaz(m);
-  shareDoc(protocolTitle(m)+' '+protNo(m),protText(m),m.email||(c&&c.email)||'');
+  printProtocol(id,true);
 }
 function sigOk(d){return typeof d==='string'&&d.indexOf('data:image/png;base64,')===0}
-function printProtocol(id){
+function printProtocol(id,asPdf){
   var m=findById('montaze',id);if(!m)return;
-  var w=window.open('','_blank');if(!w){toast('Povoľte vyskakovacie okná');return}
+  var w=asPdf?null:window.open('','_blank');if(!asPdf&&!w){toast('Povoľte vyskakovacie okná');return}
   var sb=function(img,l){return '<div class="sb"><div class="si">'+(sigOk(img)?'<img src="'+img+'">':'')+'</div><div class="sl">'+l+'</div></div>'};
   var h='<!DOCTYPE html><html lang="sk"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(protocolTitle(m))+'</title><style>.lh{display:flex;gap:16px;align-items:center;border-bottom:2px solid #0d9488;padding-bottom:10px;margin-bottom:10px}.lh img{height:64px}.lh div{font-size:13px;line-height:1.4}th{border:1px solid #bbb;padding:8px;text-align:left;font-size:14px;background:#f3f4f6}body{font-family:Arial,sans-serif;margin:24px;color:#111}h1{font-size:22px;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:14px}td{border:1px solid #bbb;padding:8px;vertical-align:top;font-size:14px;white-space:pre-wrap}td:first-child{width:32%;background:#f3f4f6;font-weight:bold}.sig{display:flex;gap:30px;margin-top:40px}.sb{flex:1}.si{height:90px;display:flex;align-items:flex-end;justify-content:center}.si img{max-height:88px;max-width:100%}.sl{border-top:1px solid #111;padding-top:6px;font-size:13px;text-align:center}@media print{.np{display:none}}</style></head><body>'+letterhead()+'<h1>'+esc(protocolTitle(m))+'</h1><div>Č. '+esc(protNo(m))+'</div><table>'+
     protocolRows(m).map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>'}).join('')+
@@ -4644,6 +4680,7 @@ function printProtocol(id){
   fotoGet(id).catch(function(){return []}).then(function(fl){
     var ph=fl.length?'<h3 style="margin-top:24px">Fotodokumentácia</h3><div>'+fl.map(function(f){return '<img src="'+f.data+'" style="width:48%;margin:1%;border:1px solid #bbb;page-break-inside:avoid">'}).join('')+'</div>':'';
     if(ph)h=h.replace('<p class="np"',ph+'<p class="np"');
+    if(asPdf){var c0=m.clientId?findById('clients',m.clientId):clientOfMontaz(m);pdfShare(h,protocolTitle(m)+' '+protNo(m),protocolTitle(m).replace(/\s+/g,'_')+'_'+protNo(m)+'.pdf',m.email||(c0&&c0.email)||'',protText(m));return}
     w.document.open();w.document.write(h);w.document.close();
   });
 }
@@ -5098,7 +5135,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='BETA-2026-12-08.6';
+var APP_VERSION='BETA-2026-12-08.7';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
