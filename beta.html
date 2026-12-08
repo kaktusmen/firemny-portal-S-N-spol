@@ -4133,15 +4133,23 @@ var PROT={
 };
 function protNoP(o){return (PROT[o.type]?PROT[o.type].pre:'PR')+'-'+(o.date||'').replace(/-/g,'')+'-'+String(o.id||'').slice(0,4).toUpperCase()}
 function protDevs(c){
-  var out=[];
-  function add(t,m,d){if(t&&!out.some(function(x){return x.t===t}))out.push({t:t,m:m,d:d})}
-  clientInstalls(c).forEach(function(m){devicesOf(m).forEach(function(d,i){
-    add([d.znacka||m.title,d.typ,d.system,d.kw?d.kw+' kW':''].filter(Boolean).join(' – '),m,d)})});
-  (Array.isArray(c.zar)?c.zar:[]).forEach(function(d){add([d.znacka,d.typ,d.system,d.kw?d.kw+' kW':''].filter(Boolean).join(' – '),null,d)});
-  add([c.znacka,c.zariadenie].filter(Boolean).join(' – '),null,null);
+  var out=[],mt={};
+  function lab(d,m){return [d.znacka||(m?m.title:''),d.typ,d.system,d.kw?d.kw+' kW':''].filter(Boolean).join(' – ')}
+  clientInstalls(c).forEach(function(m){devicesOf(m).forEach(function(d){var t=lab(d,m);if(t){mt[t]=1;out.push({t:t,m:m,d:d})}})});
+  (Array.isArray(c.zar)?c.zar:[]).forEach(function(d){var t=lab(d,null);if(t&&!mt[t])out.push({t:t,m:null,d:d})});
+  var lg=[c.znacka,c.zariadenie].filter(Boolean).join(' – ');if(lg&&!mt[lg]&&!out.some(function(x){return x.t===lg}))out.push({t:lg,m:null,d:null});
+  var cnt={};out.forEach(function(x){cnt[x.t]=(cnt[x.t]||0)+1});
+  var seen={};
+  out.forEach(function(x){if(cnt[x.t]>1){var d=x.d||{},i=indList(d)[0]||{};var sn=d.vonkajsia||i.sn||'';seen[x.t]=(seen[x.t]||0)+1;x.t=x.t+' ('+(seen[x.t]) +'. jednotka'+(sn?', S/N '+sn:'')+')'}});
   return out;
 }
-function protSetIf(id,v){var e=document.getElementById(id);if(e&&v&&!e.value)e.value=v}
+function protSetIf(id,v){var e=document.getElementById(id);if(!e)return;if(!e.value||e.getAttribute('data-auto')){e.value=v||'';if(v)e.setAttribute('data-auto','1');else e.removeAttribute('data-auto')}}
+function protPad(id,img){
+  var cv=document.getElementById(id);if(!cv||cv._dirty||!sigOk(img))return;
+  if(cv._has&&!cv._auto)return;
+  var ctx=cv.getContext('2d'),im=new Image();
+  im.onload=function(){ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(im,0,0,cv.width,cv.height);cv._has=true;cv._auto=true};im.src=img;
+}
 function protPre(){
   var sel=document.getElementById('prDev');if(!sel)return;
   var c=findById('clients',sel.getAttribute('data-c')),type=sel.getAttribute('data-t');
@@ -4155,6 +4163,7 @@ function protPre(){
     var map={'Vákuovanie':'Vákuovanie vykonané','Skúška tesnosti':'Tlaková skúška / skúška tesnosti vykonaná','Funkčná skúška':'Zariadenie spustené a otestované','Odvod':'Odvod kondenzátu funkčný','Zákazník zaškolený':'Zákazník zaškolený (obsluha, ovládač)'};
     (m.checklist||[]).forEach(function(l){Object.keys(map).forEach(function(k){if(l.indexOf(k)===0){var i=PROT.uvedenie.chk.indexOf(map[k]);var e=document.querySelectorAll('#eventModalBody .prchk')[i];if(e)e.checked=true;
       if(k==='Zákazník zaškolený'){var j=PROT.uvedenie.chk.indexOf('Odovzdaná dokumentácia a záručný list');var e2=document.querySelectorAll('#eventModalBody .prchk')[j];if(e2)e2.checked=true}}})});
+    var pd=document.getElementById('prDate');if(pd&&m.date&&pd.value===m.date){protPad('sigT',m.podpisT);protPad('sigZ',m.podpisZ)}
     if(m.stav==='Hotové'||m.stav==='Dokončené'){var e3=document.querySelectorAll('#eventModalBody .prchk')[0];if(e3)e3.checked=true}
   }
   if(type==='oprava'){protSetIf('prf_chladivo',chl);var z=document.getElementById('prf_zaruka');if(z&&we&&!z.getAttribute('data-u'))z.value=(ymd(new Date())<=we?'Záručná':'Mimo záruky')}
@@ -4177,7 +4186,7 @@ function protForm(cid,type,id){
   var curDev=o.device||'',inList=devs.indexOf(curDev)>-1;
   var h='<h3>'+P.ic+' '+P.t+(o.id?' <small style="color:#64748b">'+esc(protNoP(o))+'</small>':'')+'</h3>'+
     '<div class="modal-row"><strong>Zákazník:</strong> '+esc(nm(c))+' · '+esc(clientAddr(c)||'-')+'</div>'+
-    '<label style="display:block;margin-top:6px">Dátum</label><input type="date" id="prDate" value="'+esc(o.date||ymd(new Date()))+'">'+
+    '<label style="display:block;margin-top:6px">Dátum</label><input type="date" id="prDate" onchange="protPre()" value="'+esc(o.date||ymd(new Date()))+'">'+
     '<label style="display:block;margin-top:6px">Zariadenie (údaje sa doplnia z montáže)</label><select id="prDev" data-c="'+esc(cid)+'" data-t="'+type+'" onchange="protPre()"><option value="">-- vyber zariadenie klienta --</option>'+devs.map(function(d){return '<option'+(d===curDev?' selected':'')+'>'+esc(d)+'</option>'}).join('')+'</select>'+
     '<input type="text" id="prDevTxt" placeholder="alebo napíš zariadenie" value="'+esc(inList?'':curDev)+'">'+
     '<label style="display:block;margin-top:6px">Technik</label><input type="text" id="prTech" value="'+esc(o.techName||((me&&findById('members',me))||{}).name||'')+'">';
@@ -5089,7 +5098,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='BETA-2026-12-08.4';
+var APP_VERSION='BETA-2026-12-08.6';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
