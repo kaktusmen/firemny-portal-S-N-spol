@@ -5185,7 +5185,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-08.227';
+var APP_VERSION='2026-12-08.228';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -6449,6 +6449,37 @@ setInterval(gateUpdate,600);setTimeout(gateUpdate,300);
       }
     }catch(e){}
   },300);
+})();
+
+/* ===== Upozornenie na termíny firemných áut (30 dní vopred), raz denne po otvorení ===== */
+function auAlertItems(){
+  var out=[];(dbData.auta||[]).forEach(function(a){AU_T.forEach(function(t){var st=auSt(a[t[0]]);if(st.n===null||st.n>30)return;out.push({n:st.n,c:st.c,a:a,t:t[1],d:a[t[0]],tx:st.t})})});
+  return out.sort(function(x,y){return x.n-y.n});
+}
+function auAlertShow(){
+  var L=auAlertItems();if(!L.length)return;
+  $('eventModalBody').innerHTML='<h3>🚗 Termíny firemných áut</h3><div class="modal-row" style="color:#64748b">Do konca ostáva najviac 30 dní:</div>'+
+    L.map(function(x){return '<div class="modal-row" style="border-left:4px solid '+x.c+';padding:6px 10px;border-radius:6px;background:rgba(127,127,127,.08)"><b>'+(x.n<0?'⛔ ':'⚠️ ')+esc(x.t.replace(/^\S+\s/,''))+'</b> – '+esc(x.a.nazov||x.a.spz||'auto')+(x.a.spz?' ('+esc(x.a.spz)+')':'')+'<br><small>'+esc(fmtD(x.d))+' · '+esc(x.tx)+'</small></div>'}).join('')+
+    '<div class="modal-actions"><button class="btn-edit" style="background:#0d9488" onclick="closeEvent();openSection(\'autaSection\',\'Autá\',\'more\')">Otvoriť autá</button><button class="btn-delete" style="background:#64748b" onclick="closeEvent()">Rozumiem</button></div>';
+  $('eventModal').style.display='flex';
+}
+(function(){
+  var t0=Date.now();
+  var iv=setInterval(function(){
+    if(Date.now()-t0>60000){clearInterval(iv);return}
+    try{
+      if(typeof me==='undefined'||!me||!isAdmin()||!dbData.members.length)return;
+      if($('eventModal').style.display==='flex')return;
+      var nb=$('nfyBox');if(nb&&nb.style.display&&nb.style.display!=='none')return;
+      if(Date.now()-t0<4000)return;
+      clearInterval(iv);
+      var day=ymd(new Date()),last='';try{last=localStorage.getItem('auAlertDay')||''}catch(e){}
+      if(last===day)return;
+      if(!auAlertItems().length)return;
+      try{localStorage.setItem('auAlertDay',day)}catch(e){}
+      auAlertShow();
+    }catch(e){}
+  },1000);
 })();
 </script>
 </head>
