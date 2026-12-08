@@ -1110,7 +1110,7 @@ function openSection(id,title,from){
   scr='sec';hideAll();
   $('pageTitle').innerText=title;$('pageSub').style.display='none';$('statusBar').style.display='none';
   var el=$(id);el.style.display='block';el.classList.remove('sec-fade');void el.offsetWidth;el.classList.add('sec-fade');
-  setTab(tabFor(id));render();
+  setTab(tabFor(id));if(id!=='montazSection')render();
   if(id==='montazSection')showMS('choice');
   if(id==='volnoSection')volnoSeen();
   if(id==='statSection')statRender();
@@ -1678,7 +1678,8 @@ function saveMontaz(){
   var waO={zobrat:$('mTake').value.trim(),title:t,clientName:cl?nm(cl):newName,date:$('mDate').value,time:$('mTime').value,address:(cl?clientAddr(cl):(typeof nc!=='undefined'&&nc?nc.adresa:''))||'',memberIds:mTeam.map(function(x){return x.id})};
   clearMontaz();toast(isDr?'📝 Návrh uložený – vidí ho len správca':(eid?'Zákazka aktualizovaná!':'Zákazka vytvorená!'));
   if(back)backToCalendar();else openSection('montazListSection','Zoznam montáží a servisov','work');
-  if(!isDr)waAfterSave(waO,!!eid);
+  waO.id=eid||'';
+  if(!isDr){waAfterSave(waO,!!eid);if(eid&&!waJobBtns(waO))setTimeout(function(){showEvent('montaze',eid)},80)}
 }
 function clearMember(){
   $('tName').value='';$('tTel').value='';$('tRola').value='Technik';$('tHeslo').value='';$('tPin').value='';$('tPinClear').checked=false;$('editingMemberId').value='';
@@ -5181,7 +5182,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-08.222';
+var APP_VERSION='2026-12-08.224';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -5551,7 +5552,7 @@ function waJobBtns(o){
 }
 function waAfterSave(o,isEdit){
   var b=waJobBtns(o);if(!b)return;
-  $('eventModalBody').innerHTML='<h3>✅ '+(isEdit?'Zákazka upravená':'Zákazka uložená')+'</h3><div class="modal-row"><strong>'+esc(o.title||'')+'</strong>'+(o.clientName?' · '+esc(o.clientName):'')+(o.date?'<br>'+esc(fmtD(o.date))+(o.time?' o '+esc(o.time):''):'')+'</div>'+b+'<div class="modal-actions"><button class="btn-delete" style="background:#64748b" onclick="closeEvent()">Zavrieť</button></div>';
+  $('eventModalBody').innerHTML='<h3>✅ '+(isEdit?'Zákazka upravená':'Zákazka uložená')+'</h3><div class="modal-row"><strong>'+esc(o.title||'')+'</strong>'+(o.clientName?' · '+esc(o.clientName):'')+(o.date?'<br>'+esc(fmtD(o.date))+(o.time?' o '+esc(o.time):''):'')+'</div>'+b+'<div class="modal-actions">'+(o.id?'<button class="btn-edit" style="background:#0d9488" onclick="showEvent(\'montaze\',\''+esc(o.id)+'\')">👁 Náhľad zákazky</button>':'')+'<button class="btn-delete" style="background:#64748b" onclick="closeEvent()">Zavrieť</button></div>';
   $('eventModal').style.display='flex';
 }
 function showMsg(id){
