@@ -639,6 +639,38 @@ html[data-theme=dark] .trip-box span{color:#a1a1aa!important}
  html[data-lay] body #pageTitle{font-size:1.55rem;padding-right:186px;line-height:1.15}
  html[data-lay=new] body:not(.is-tech) #tabBar #tabPlus{position:fixed!important;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));top:auto!important;margin:0!important;width:56px!important;height:56px!important;flex:none!important;border-radius:50%!important;box-shadow:0 6px 18px rgba(0,0,0,.28);z-index:950;order:0}
 }
+
+/* ===== BETA B2: horná lišta, karty, bočný panel detailu (PC) ===== */
+#bTop,#bTabs{display:none}
+@media(min-width:1000px){
+ :root{--pw:clamp(420px,36vw,540px)}
+ #bTop{display:flex;position:fixed;top:0;left:0;right:0;height:52px;background:#0d9488;color:#fff;align-items:center;gap:10px;padding:0 14px;z-index:960}
+ #bTop b{font-size:1.05rem;cursor:pointer;white-space:nowrap}
+ #bTop button{border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:.95rem;width:auto!important;flex:none!important;margin:0!important;height:auto!important;box-shadow:none}
+ #bTop .ar{background:rgba(255,255,255,.2);color:#fff;font-size:1.1rem;padding:6px 12px}#bTop .ar:disabled{opacity:.35;cursor:default}
+ #bTop .nw{background:#f59e0b;color:#fff;font-weight:700}
+ #bTop input{flex:1 1 320px;width:auto!important;min-width:0;margin:0!important;max-width:460px;padding:9px 16px;border-radius:20px;border:0;font-size:.95rem;color:#0f172a;background:rgba(255,255,255,.95)}
+ #bTop .bwho{opacity:.9;font-size:.9rem;white-space:nowrap}
+ #bSr{position:fixed;top:50px;left:150px;width:460px;max-height:60vh;overflow:auto;background:#fff;color:#0f172a;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:1200;display:none}
+ #bSr div{padding:10px 14px;cursor:pointer;border-bottom:1px solid #f1f5f9}#bSr div:hover{background:#f1f5f9}#bSr small{color:#64748b;display:block}
+ #bTabs{display:flex;position:fixed;top:52px;left:0;right:0;height:40px;background:#e2e8f0;gap:2px;padding:6px 10px 0 246px;z-index:955;overflow:hidden}
+ html[data-theme=dark] #bTabs{background:#1c1c1e}
+ .btab{padding:0 8px 0 14px;border-radius:8px 8px 0 0;background:#cbd5e1;color:#0f172a;cursor:pointer;white-space:nowrap;display:flex;gap:8px;align-items:center;font-size:.9rem;max-width:200px}
+ .btab span{overflow:hidden;text-overflow:ellipsis}
+ html[data-theme=dark] .btab{background:#2c2c2e;color:#f2f2f7}
+ .btab.on{background:#fff;font-weight:700}html[data-theme=dark] .btab.on{background:#000}
+ .btab i{font-style:normal;opacity:.5;padding:0 4px}.btab i:hover{opacity:1;color:#dc2626}
+ html[data-lay] body #tabBar{top:92px;height:calc(100vh - 92px);padding-top:12px;z-index:940}
+ html[data-lay] body #tabBar::before{display:none}
+ html[data-lay] body #tabBar #tabPlus{display:none!important}
+ #betaTag{display:none}
+ html[data-lay] body .container{padding-top:112px;margin-right:0}
+ html[data-lay] body.bpanel .container{margin-right:var(--pw)}
+ #eventModal.modal-bg{background:transparent!important;-webkit-backdrop-filter:none;backdrop-filter:none;top:100px;left:auto;right:0;bottom:0;width:var(--pw);padding:12px 14px 12px 6px;align-items:flex-start;justify-content:flex-end;pointer-events:none;z-index:930}
+ #eventModal .modal-box{pointer-events:auto;max-width:none;width:100%;max-height:calc(100vh - 124px);border-radius:16px;box-shadow:0 6px 28px rgba(0,0,0,.28);animation:none}
+ #fabSheet{z-index:1100!important;align-items:flex-start!important;justify-content:flex-end!important;padding:60px 18px 0!important}
+ #qkSheet{z-index:1100!important}
+}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -4936,7 +4968,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='BETA-2026-12-07.1';
+var APP_VERSION='BETA-2026-12-08.2';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -6124,6 +6156,67 @@ setInterval(gateUpdate,600);setTimeout(gateUpdate,300);
   var _os=window.openSection;
   if(typeof _os==='function'){window.openSection=function(){var r=_os.apply(this,arguments);hl();return r}}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(tag);build()});else{document.body.appendChild(tag);build()}
+})();
+
+/* ===== BETA B2: horná lišta, karty, vyhľadávanie ===== */
+(function(){
+  var tabs=[],cur=-1,hist=[],hi=-1,restoring=false;
+  function icon(t){var m={'Dnes':'🏠','Kalendár udalostí':'📅','Zákazky':'🔧','Klienti':'👤','Tím':'👥','Obhliadky':'🔍','Servisné termíny':'🛠','Ponuky':'💶','Autá':'🚗','Viac':'⋯'};return (m[t]||'📄')+' '+t}
+  function key(k,title,fn){
+    if(restoring){return}
+    var i=tabs.findIndex(function(t){return t.k===k});
+    if(i<0){tabs.push({k:k,t:title,fn:fn});if(tabs.length>8){var d=tabs.findIndex(function(t,j){return j!==tabs.length-1});tabs.splice(d,1)}i=tabs.findIndex(function(t){return t.k===k})}
+    else{tabs[i].fn=fn;tabs[i].t=title}
+    cur=i;
+    if(hist[hi]!==k){hist=hist.slice(0,hi+1);hist.push(k);hi=hist.length-1}
+    draw();
+  }
+  function run(k){var t=tabs.find(function(x){return x.k===k});if(!t)return;restoring=true;try{t.fn()}catch(e){}restoring=false;cur=tabs.indexOf(t);draw()}
+  function draw(){
+    var bt=document.getElementById('bTabs');if(!bt)return;
+    bt.innerHTML=tabs.map(function(t,i){return '<div class="btab'+(i===cur?' on':'')+'" data-i="'+i+'"><span>'+icon(t.t)+'</span><i data-x="'+i+'">×</i></div>'}).join('');
+    document.getElementById('bBk').disabled=hi<=0;document.getElementById('bFw').disabled=hi>=hist.length-1;
+  }
+  function hgo(d){var n=hi+d;if(n<0||n>=hist.length)return;hi=n;run(hist[hi])}
+  function closeTab(i){
+    if(tabs.length<2)return;var wasCur=(i===cur),k=tabs[i].k;tabs.splice(i,1);hist=hist.filter(function(x){return x!==k});hi=Math.min(hi,hist.length-1);
+    if(wasCur){var n=tabs.length-1;cur=n;hist.push(tabs[n].k);hi=hist.length-1;run(tabs[n].k)}else{cur=tabs.findIndex(function(t){return t.k===hist[hi]});draw()}
+  }
+  function wrap(name,mk){var o=window[name];if(typeof o!=='function')return;window[name]=function(){var r=o.apply(this,arguments);try{mk.apply(null,arguments)}catch(e){}return r}}
+  wrap('showHome',function(){key('home','Dnes',function(){showHome()})});
+  wrap('showMore',function(){key('more','Viac',function(){showMore()})});
+  wrap('openSection',function(id,title,from){if(id==='searchSection')return;key('s:'+id,title||id,function(){openSection(id,title,from)})});
+  function panelSync(){var m=document.getElementById('eventModal');var on=m&&(m.style.display==='flex'||m.style.display==='block');document.body.classList.toggle('bpanel',!!on&&window.innerWidth>=1000)}
+  function srch(){
+    var q=document.getElementById('bq').value.trim().toLowerCase(),b=document.getElementById('bSr');
+    if(q.length<2){b.style.display='none';return}
+    var w=q.split(/\s+/),r=[];
+    function hit(a){var h=a.filter(Boolean).join(' ').toLowerCase();return w.every(function(x){return h.indexOf(x)>-1})}
+    (dbData.clients||[]).forEach(function(c){if(r.length<8&&hit([nm(c),c.telefon,c.adresa,c.obec]))r.push('<div onclick="clientCard(\''+c.id+'\')">👤 '+esc(nm(c))+'<small>'+esc([c.adresa,c.obec,c.telefon].filter(Boolean).join(' · '))+'</small></div>')});
+    (dbData.montaze||[]).forEach(function(m){if(r.length<14&&hit([m.title,m.clientName,m.clientAddr,m.popis]))r.push('<div onclick="showEvent(\'montaze\',\''+m.id+'\')">'+(m.kind?'🛠':'🔧')+' '+esc(m.clientName||m.title||'Zákazka')+'<small>'+esc((m.date?fmtD(m.date):'')+' · '+(m.title||''))+'</small></div>')});
+    (dbData.obhliadky||[]).forEach(function(o){if(r.length<18&&hit([o.meno,o.priezvisko,o.obec,o.adresa,o.telefon]))r.push('<div onclick="showEvent(\'obhliadky\',\''+o.id+'\')">🔍 '+esc([o.meno,o.priezvisko].filter(Boolean).join(' ')||'Obhliadka')+'<small>'+esc((o.date?fmtD(o.date):'')+' · '+(o.obec||''))+'</small></div>')});
+    b.innerHTML=r.join('')||'<div>Nič nenájdené</div>';b.style.display='block';
+  }
+  function init(){
+    var top=document.createElement('div');top.id='bTop';
+    top.innerHTML='<b id="bHome">🏠 Portál</b><button class="ar" id="bBk">‹</button><button class="ar" id="bFw">›</button><input id="bq" placeholder="🔍 Hľadať klienta, zákazku, telefón…" autocomplete="off"><span style="flex:1"></span><button class="nw" id="bNew">➕ Nová</button><span class="bwho" id="bWho"></span>';
+    var tb=document.createElement('div');tb.id='bTabs';
+    var sr=document.createElement('div');sr.id='bSr';
+    document.body.appendChild(top);document.body.appendChild(tb);document.body.appendChild(sr);
+    document.getElementById('bHome').onclick=function(){showHome()};
+    document.getElementById('bBk').onclick=function(){hgo(-1)};document.getElementById('bFw').onclick=function(){hgo(1)};
+    document.getElementById('bNew').onclick=function(){fabToggle()};
+    document.getElementById('bq').addEventListener('input',srch);document.getElementById('bq').addEventListener('focus',srch);
+    sr.addEventListener('click',function(){sr.style.display='none';document.getElementById('bq').value=''});
+    document.addEventListener('click',function(e){if(!e.target.closest('#bSr')&&e.target.id!=='bq')sr.style.display='none'});
+    tb.addEventListener('click',function(e){var x=e.target.closest('[data-x]');if(x){closeTab(+x.getAttribute('data-x'));return}var t=e.target.closest('.btab');if(t){var i=+t.getAttribute('data-i');hi=Math.min(hi,hist.length-1);hist=hist.slice(0,hi+1);hist.push(tabs[i].k);hi=hist.length-1;run(tabs[i].k)}});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.body.classList.contains('bpanel')&&typeof closeEvent==='function')closeEvent()});
+    var m=document.getElementById('eventModal');if(m){new MutationObserver(panelSync).observe(m,{attributes:true,attributeFilter:['style']})}
+    window.addEventListener('resize',panelSync);
+    setInterval(function(){var w=document.getElementById('bWho');if(w&&typeof me!=='undefined'&&me){var mm=findById('members',me);if(mm)w.textContent='👤 '+(mm.name||mm.meno||'')}},1500);
+    key('home','Dnes',function(){showHome()});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
 </head>
