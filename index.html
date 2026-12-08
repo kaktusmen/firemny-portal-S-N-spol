@@ -4050,12 +4050,31 @@ var PROT={
 function protNoP(o){return (PROT[o.type]?PROT[o.type].pre:'PR')+'-'+(o.date||'').replace(/-/g,'')+'-'+String(o.id||'').slice(0,4).toUpperCase()}
 function protDevs(c){
   var out=[];
-  clientInstalls(c).forEach(function(m){devicesOf(m).forEach(function(d){
-    var t=[d.znacka||m.title,d.typ,d.system,d.kw?d.kw+' kW':''].filter(Boolean).join(' – ');
-    if(t&&out.indexOf(t)<0)out.push(t)})});
-  (Array.isArray(c.zar)?c.zar:[]).forEach(function(d){var t=[d.znacka,d.typ,d.system,d.kw?d.kw+' kW':''].filter(Boolean).join(' – ');if(t&&out.indexOf(t)<0)out.push(t)});
-  var lg=[c.znacka,c.zariadenie].filter(Boolean).join(' – ');if(lg&&out.indexOf(lg)<0)out.push(lg);
+  function add(t,m,d){if(t&&!out.some(function(x){return x.t===t}))out.push({t:t,m:m,d:d})}
+  clientInstalls(c).forEach(function(m){devicesOf(m).forEach(function(d,i){
+    add([d.znacka||m.title,d.typ,d.system,d.kw?d.kw+' kW':''].filter(Boolean).join(' – '),m,d)})});
+  (Array.isArray(c.zar)?c.zar:[]).forEach(function(d){add([d.znacka,d.typ,d.system,d.kw?d.kw+' kW':''].filter(Boolean).join(' – '),null,d)});
+  add([c.znacka,c.zariadenie].filter(Boolean).join(' – '),null,null);
   return out;
+}
+function protSetIf(id,v){var e=document.getElementById(id);if(e&&v&&!e.value)e.value=v}
+function protPre(){
+  var sel=document.getElementById('prDev');if(!sel)return;
+  var c=findById('clients',sel.getAttribute('data-c')),type=sel.getAttribute('data-t');
+  var x=protDevs(c).filter(function(o){return o.t===sel.value})[0];if(!x||!x.m)return;
+  var m=x.m,d=x.d||{};
+  var chl=[d.chlTyp,d.chlKg?d.chlKg+' kg':''].filter(Boolean).join(' ');
+  var sn=indList(d).map(function(i,j,a){return 'Vnútorná '+(a.length>1?(j+1)+' ':'')+(i.tp||'')+(i.sn?' S/N '+i.sn:'')}).concat(d.vonkajsia||d.vonkajsiaTyp?['Vonkajšia '+(d.vonkajsiaTyp||'')+(d.vonkajsia?' S/N '+d.vonkajsia:'')]:[]).join('\n');
+  var we=devEnd(m,d);
+  if(type==='uvedenie'){
+    protSetIf('prf_sn',sn);var za=document.getElementById('prf_zarukaOd');if(za&&m.date)za.value=m.date;if((m.memberNames||[]).length)document.getElementById('prTech').value=m.memberNames.join(', ');
+    var map={'Vákuovanie':'Vákuovanie vykonané','Skúška tesnosti':'Tlaková skúška / skúška tesnosti vykonaná','Funkčná skúška':'Zariadenie spustené a otestované','Odvod':'Odvod kondenzátu funkčný','Zákazník zaškolený':'Zákazník zaškolený (obsluha, ovládač)'};
+    (m.checklist||[]).forEach(function(l){Object.keys(map).forEach(function(k){if(l.indexOf(k)===0){var i=PROT.uvedenie.chk.indexOf(map[k]);var e=document.querySelectorAll('#eventModalBody .prchk')[i];if(e)e.checked=true;
+      if(k==='Zákazník zaškolený'){var j=PROT.uvedenie.chk.indexOf('Odovzdaná dokumentácia a záručný list');var e2=document.querySelectorAll('#eventModalBody .prchk')[j];if(e2)e2.checked=true}}})});
+    if(m.stav==='Hotové'||m.stav==='Dokončené'){var e3=document.querySelectorAll('#eventModalBody .prchk')[0];if(e3)e3.checked=true}
+  }
+  if(type==='oprava'){protSetIf('prf_chladivo',chl);var z=document.getElementById('prf_zaruka');if(z&&we&&!z.getAttribute('data-u'))z.value=(ymd(new Date())<=we?'Záručná':'Mimo záruky')}
+  if(type==='servis'){protSetIf('prf_merania',chl?'Chladivo: '+chl:'')}
 }
 function protList(cid){
   var c=findById('clients',cid);if(!c)return;
@@ -4070,12 +4089,12 @@ function protList(cid){
 }
 function protForm(cid,type,id){
   var c=findById('clients',cid),P=PROT[type];if(!c||!P)return;
-  var o=id?(findById('protokoly',id)||{}):{},f=o.f||{},devs=protDevs(c),q="'"+esc(cid)+"','"+type+"'";
+  var o=id?(findById('protokoly',id)||{}):{},f=o.f||{},devs=protDevs(c).map(function(x){return x.t}),q="'"+esc(cid)+"','"+type+"'";
   var curDev=o.device||'',inList=devs.indexOf(curDev)>-1;
   var h='<h3>'+P.ic+' '+P.t+(o.id?' <small style="color:#64748b">'+esc(protNoP(o))+'</small>':'')+'</h3>'+
     '<div class="modal-row"><strong>Zákazník:</strong> '+esc(nm(c))+' · '+esc(clientAddr(c)||'-')+'</div>'+
     '<label style="display:block;margin-top:6px">Dátum</label><input type="date" id="prDate" value="'+esc(o.date||ymd(new Date()))+'">'+
-    '<label style="display:block;margin-top:6px">Zariadenie</label><select id="prDev"><option value="">-- vyber zariadenie klienta --</option>'+devs.map(function(d){return '<option'+(d===curDev?' selected':'')+'>'+esc(d)+'</option>'}).join('')+'</select>'+
+    '<label style="display:block;margin-top:6px">Zariadenie (údaje sa doplnia z montáže)</label><select id="prDev" data-c="'+esc(cid)+'" data-t="'+type+'" onchange="protPre()"><option value="">-- vyber zariadenie klienta --</option>'+devs.map(function(d){return '<option'+(d===curDev?' selected':'')+'>'+esc(d)+'</option>'}).join('')+'</select>'+
     '<input type="text" id="prDevTxt" placeholder="alebo napíš zariadenie" value="'+esc(inList?'':curDev)+'">'+
     '<label style="display:block;margin-top:6px">Technik</label><input type="text" id="prTech" value="'+esc(o.techName||((me&&findById('members',me))||{}).name||'')+'">';
   if(P.chk.length)h+='<div class="modal-sep"></div><div class="modal-row"><strong>Kontrolný zoznam</strong></div>'+P.chk.map(function(l,i){return '<label style="display:flex;align-items:center;padding:7px 0"><input type="checkbox" class="prchk" value="'+i+'"'+((o.chk||[]).indexOf(l)>-1?' checked':'')+'>'+esc(l)+'</label>'}).join('');
@@ -4094,6 +4113,7 @@ function protForm(cid,type,id){
   '<button class="btn-delete" style="background:#64748b" onclick="protList(\''+esc(cid)+'\')">‹ Späť</button></div>';
   $('eventModalBody').innerHTML=h;$('eventModal').style.display='flex';
   initPad('sigT',o.podpisT);initPad('sigZ',o.podpisZ);
+  if(!o.id){var sl=document.getElementById('prDev');if(devs.length&&sl){sl.selectedIndex=1;protPre()}}
 }
 function protSave(cid,type,id,mode){
   var c=findById('clients',cid),P=PROT[type];if(!c||!P)return;
@@ -4113,6 +4133,9 @@ function protSave(cid,type,id,mode){
 }
 function protRows(o){
   var P=PROT[o.type]||{f:[]},c=findById('clients',o.clientId)||{},r=[['Zákazník',o.clientName||nm(c)],['Adresa',clientAddr(c)||'-'],['Telefón',c.telefon||'-'],['Dátum',o.date?fmtD(o.date):'-'],['Zariadenie',o.device||'-'],['Technik',o.techName||'-']];
+  var x0=protDevs(c).filter(function(z){return z.t===o.device})[0];
+  if(x0&&x0.d){var d=x0.d;if(d.znacka)r.push(['Značka / model',d.znacka]);if(d.kw)r.push(['Výkon',d.kw+' kW']);if(d.typove)r.push(['Typové označenie',d.typove]);
+    var we=x0.m?devEnd(x0.m,d):'';if(we)r.push(['Záruka do',fmtD(we)])}
   P.f.forEach(function(x){var v=(o.f||{})[x[0]];if(v)r.push([x[1],x[2]==='date'?fmtD(v):v])});
   return r;
 }
@@ -4982,7 +5005,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-08.215';
+var APP_VERSION='2026-12-08.216';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
