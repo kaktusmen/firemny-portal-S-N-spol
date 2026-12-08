@@ -3235,9 +3235,12 @@ function svPlanHtml(){
       (x.sug?'<div style="margin:4px 0;color:#15803d"><b>💡 Návrh: '+esc(fmtD(x.sug))+'</b></div>':'<div style="margin:4px 0;color:#b91c1c">Žiadny vhodný termín v rámci záruky.</div>')+
       '<div class="modal-actions" style="flex-wrap:wrap;margin-top:4px">'+(x.sug?'<button class="btn-edit" style="background:#16a34a" onclick="svAccept('+q+',\''+x.sug+'\')">📅 Presunúť</button>':'')+
       (tel&&x.sug?'<a class="btn-edit" style="background:#2563eb;text-decoration:none" href="sms:'+esc(tel)+'?&body='+encodeURIComponent(svSms(x))+'">💬 SMS s návrhom</a>':'')+
-      (tel?'<a class="btn-edit" style="background:#475569;text-decoration:none" href="tel:'+esc(tel)+'">📞 Zavolať</a>':'')+'</div></div>';
+      (tel?'<a class="btn-edit" style="background:#475569;text-decoration:none" href="tel:'+esc(tel)+'">📞 Zavolať</a>':'')+'<button class="btn-edit" style="background:#7c3aed" onclick="svDateBox(this)">✏️ Zmeniť termín (len pripomienka)</button></div>'+
+      '<div class="svdb" style="display:none;margin-top:8px;gap:8px;align-items:center;flex-wrap:wrap"><input type="date" value="'+esc(x.cur)+'" style="width:auto;flex:1 1 160px"><button class="btn-edit" style="background:#16a34a" onclick="svDateSave('+q+',this)">💾 Uložiť</button></div></div>';
   }).join('');
 }
+function svDateBox(b){var r=b.closest('.day-row'),d=r&&r.querySelector('.svdb');if(d)d.style.display=d.style.display==='none'?'flex':'none'}
+function svDateSave(kind,id,raw,b){var r=b.closest('.day-row'),i=r&&r.querySelector('.svdb input'),v=i&&i.value;if(!v){toast('Vyber dátum');return}svMove(kind,id,raw,v);toast('Pripomienka servisu presunutá na '+fmtD(v));setTimeout(renderDue,120)}
 function renderDue(){
   var el=$('dueList'),t=$('dueTile');if(!el)return;
   var a=dueItems();
@@ -5182,7 +5185,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-08.225';
+var APP_VERSION='2026-12-08.226';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
