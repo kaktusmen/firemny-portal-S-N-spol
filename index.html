@@ -5182,7 +5182,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-08.224';
+var APP_VERSION='2026-12-08.225';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -6429,6 +6429,20 @@ setInterval(gateUpdate,600);setTimeout(gateUpdate,300);
     key('home','Dnes',function(){showHome()});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+
+/* ===== Úvodná obrazovka na PC = Kalendár ===== */
+(function(){
+  var done=false,t0=Date.now();
+  var iv=setInterval(function(){
+    if(done||Date.now()-t0>20000){clearInterval(iv);return}
+    try{
+      if(typeof me!=='undefined'&&me&&dbData.members.length&&typeof scr!=='undefined'&&scr==='home'&&document.getElementById('calendarSection')){
+        done=true;clearInterval(iv);
+        if(window.innerWidth>=1000)openSection('calendarSection','Kalendár udalostí','');
+      }
+    }catch(e){}
+  },300);
 })();
 </script>
 </head>
