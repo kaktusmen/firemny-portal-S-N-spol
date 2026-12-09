@@ -2546,8 +2546,12 @@ var POM_MOD=[
 ];
 var POM_IST=[6,10,13,16,20,25,32];
 function pomModAll(){
-  var a=POM_MOD.map(function(m){return {zn:m[0],rad:m[1],model:m[2],kw:m[3],imax:m[4],istic:m[5],nap:m[6],prep:m[7],zdroj:m[8],url:m[9]}});
-  (pomDoc().modely||[]).forEach(function(m){a.push({zn:m.zn,rad:m.rad||'',model:m.model||'',kw:+m.kw||0,imax:m.imax?+m.imax:null,istic:m.istic?+m.istic:null,nap:m.nap||'',prep:m.prep||'',zdroj:'pridal '+(m.by||'správca'),url:'',id:m.id,vlastny:1})});
+  var up={};(pomDoc().upravy||[]).forEach(function(u){up[u.k]=u});
+  var a=POM_MOD.map(function(m){
+    var o={k:'b:'+m[0]+'|'+m[2],zn:m[0],rad:m[1],model:m[2],kw:m[3],imax:m[4],istic:m[5],nap:m[6],prep:m[7],zdroj:m[8],url:m[9],pozn:''},u=up[o.k];
+    if(u){['rad','model','kw','imax','istic','nap','prep','pozn'].forEach(function(f){if(u[f]!==undefined)o[f]=u[f]});o.upravil=u.by||'správca'}
+    return o});
+  (pomDoc().modely||[]).forEach(function(m){a.push({k:'c:'+m.id,zn:m.zn,rad:m.rad||'',model:m.model||'',kw:+m.kw||0,imax:m.imax?+m.imax:null,istic:m.istic?+m.istic:null,nap:m.nap||'',prep:m.prep||'',pozn:m.pozn||'',zdroj:'pridal '+(m.by||'správca'),url:'',id:m.id,vlastny:1})});
   return a;
 }
 function pomIsticOdhad(imax){var x=imax*1.25;for(var i=0;i<POM_IST.length;i++)if(POM_IST[i]>=x)return POM_IST[i];return null}
@@ -2558,9 +2562,13 @@ function pomModHtml(m){
   return '<div style="background:#fff;border-radius:14px;box-shadow:0 1px 4px rgba(0,0,0,.08);padding:12px 14px;margin:8px 0">'+
     '<div style="font-weight:700;font-size:1rem">'+esc(m.zn+' '+m.rad)+' · '+String(m.kw).replace('.',',')+' kW</div><div style="color:#64748b;font-size:.82rem;margin-bottom:6px">'+esc(m.model)+'</div>'+
     r('Istič',ist?esc(ist+' A'):'výrobca neuvádza',odh)+r('Napájací kábel (do vonk. j.)',nap?esc(nap):'',odh&&!m.nap)+r('Prepojovací kábel',esc(m.prep))+r('Max. prúd',m.imax?esc(String(m.imax).replace('.',',')+' A'):'')+
+    (m.pozn?'<div style="font-size:.85rem;margin-top:4px">📝 '+esc(m.pozn)+'</div>':'')+
     (odh?'<div style="font-size:.78rem;color:#b45309;margin-top:4px">Výrobca v liste istič neuvádza – odhad = max. prúd × 1,25 zaokrúhlené na istič. Over na štítku jednotky.</div>':'')+
     '<div style="font-size:.78rem;color:#64748b;margin-top:4px">Zdroj: '+(m.url?'<a href="'+esc(m.url)+'" target="_blank" rel="noopener">'+esc(m.zdroj)+'</a>':esc(m.zdroj))+
-    (m.vlastny&&isAdmin()?' · <a href="#" onclick="pomModDel(\''+esc(m.id)+'\');return false" style="color:#b91c1c">zmazať</a>':'')+'</div></div>';
+    (m.upravil?' · <span style="color:#7c3aed">upravil '+esc(m.upravil)+'</span>':'')+'</div>'+
+    (isAdmin()?'<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button onclick="pomModForm(\''+esc(m.k)+'\')" style="width:auto;margin:0;padding:6px 12px;border-radius:10px;background:#2563eb;color:#fff;font-size:.85rem">✏️ Upraviť</button>'+
+      (m.upravil?'<button onclick="pomModReset(\''+esc(m.k)+'\')" style="width:auto;margin:0;padding:6px 12px;border-radius:10px;background:#64748b;color:#fff;font-size:.85rem">↩ Pôvodné údaje</button>':'')+
+      (m.vlastny?'<button onclick="pomModDel(\''+esc(m.id)+'\')" style="width:auto;margin:0;padding:6px 12px;border-radius:10px;background:#fee2e2;color:#b91c1c;font-size:.85rem">Zmazať</button>':'')+'</div>':'')+'</div>';
 }
 function pomModList(){
   var el=$('pomModRes');if(!el)return;
@@ -2575,24 +2583,41 @@ function pomModList(){
   el.innerHTML=(near?'<div style="font-size:.85rem;color:#b45309;margin:6px 2px">Presne '+esc(String(kw).replace('.',','))+' kW v tabuľke nie je, ukazujem najbližší vyšší výkon.</div>':'')+
     (L.length?L.sort(function(a,b){return a.zn.localeCompare(b.zn)||a.kw-b.kw}).map(pomModHtml).join(''):'<div style="color:#64748b;padding:6px 2px">Pre tento výber nie je model v tabuľke.'+(isAdmin()?' Pridaj ho tlačidlom nižšie.':'')+'</div>');
 }
-function pomModForm(){
-  var zns={};pomModAll().forEach(function(m){zns[m.zn]=1});
-  $('eventModalBody').innerHTML='<h3>➕ Model klimatizácie</h3><div style="font-size:.85rem;color:#64748b;margin-bottom:6px">Údaje opíš z technického listu alebo štítku jednotky.</div>'+
-    '<input type="text" id="pmZn" list="pmZnL" placeholder="Značka (napr. Kaisai)"><datalist id="pmZnL">'+Object.keys(zns).map(function(z){return '<option value="'+esc(z)+'">'}).join('')+'</datalist>'+
-    '<input type="text" id="pmRad" placeholder="Rad (napr. ICE)"><input type="text" id="pmModel" placeholder="Model vonkajšej jednotky">'+
-    '<input type="text" id="pmKw" inputmode="decimal" placeholder="Chladiaci výkon kW (napr. 3,5)"><input type="text" id="pmImax" inputmode="decimal" placeholder="Max. prúd A (nepovinné)">'+
-    '<input type="text" id="pmIst" inputmode="numeric" placeholder="Istič A (napr. 16)"><input type="text" id="pmNap" placeholder="Napájací kábel (napr. 3×2,5)"><input type="text" id="pmPrep" placeholder="Prepojovací kábel (napr. 4×1,5)">'+
-    '<div class="modal-actions"><button class="btn-edit" style="background:#16a34a" onclick="pomModSave()">💾 Uložiť</button><button class="btn-delete" style="background:#64748b;color:#fff" onclick="closeEvent()">Zrušiť</button></div>';
+function pomModForm(k){
+  var zns={},all=pomModAll(),m=k?all.filter(function(x){return x.k===k})[0]:null;all.forEach(function(x){zns[x.zn]=1});
+  var v=function(x){return x==null?'':esc(String(x).replace(/^(\d+)\.(\d+)$/,'$1,$2'))},bi=m&&!m.vlastny;
+  $('eventModalBody').innerHTML='<h3>'+(m?'✏️ Upraviť model':'➕ Model klimatizácie')+'</h3><div style="font-size:.85rem;color:#64748b;margin-bottom:6px">'+(bi?'Zmena platí pre celý tím. Pôvodné údaje výrobcu sa dajú kedykoľvek vrátiť.':'Údaje opíš z technického listu alebo štítku jednotky.')+'</div>'+
+    '<label style="font-size:.8rem;color:#8e8e93">Značka</label><input type="text" id="pmZn" list="pmZnL" placeholder="Značka (napr. Kaisai)" value="'+v(m&&m.zn)+'"'+(bi?' disabled':'')+'><datalist id="pmZnL">'+Object.keys(zns).map(function(z){return '<option value="'+esc(z)+'">'}).join('')+'</datalist>'+
+    '<label style="font-size:.8rem;color:#8e8e93">Rad</label><input type="text" id="pmRad" placeholder="Rad (napr. ICE)" value="'+v(m&&m.rad)+'">'+
+    '<label style="font-size:.8rem;color:#8e8e93">Model vonkajšej jednotky</label><input type="text" id="pmModel" placeholder="Model" value="'+v(m&&m.model)+'">'+
+    '<label style="font-size:.8rem;color:#8e8e93">Chladiaci výkon (kW)</label><input type="text" id="pmKw" inputmode="decimal" placeholder="napr. 3,5" value="'+v(m&&m.kw)+'">'+
+    '<label style="font-size:.8rem;color:#8e8e93">Max. prúd (A)</label><input type="text" id="pmImax" inputmode="decimal" placeholder="nepovinné" value="'+v(m&&m.imax)+'">'+
+    '<label style="font-size:.8rem;color:#8e8e93">Istič (A)</label><input type="text" id="pmIst" inputmode="numeric" placeholder="napr. 16" value="'+v(m&&m.istic)+'">'+
+    '<label style="font-size:.8rem;color:#8e8e93">Napájací kábel</label><input type="text" id="pmNap" placeholder="napr. 3×2,5" value="'+v(m&&m.nap)+'">'+
+    '<label style="font-size:.8rem;color:#8e8e93">Prepojovací kábel</label><input type="text" id="pmPrep" placeholder="napr. 4×1,5" value="'+v(m&&m.prep)+'">'+
+    '<label style="font-size:.8rem;color:#8e8e93">Poznámka</label><input type="text" id="pmPozn" placeholder="nepovinné (napr. naša prax: CYKY 3×2,5)" value="'+v(m&&m.pozn)+'">'+
+    '<div class="modal-actions"><button class="btn-edit" style="background:#16a34a" onclick="pomModSave(\''+esc(k||'')+'\')">💾 Uložiť</button><button class="btn-delete" style="background:#64748b;color:#fff" onclick="closeEvent()">Zrušiť</button></div>';
   $('eventModal').style.display='flex';
 }
-function pomModSave(){
+function pomModSave(k){
   var n=function(id){return ($(id).value||'').trim()},num=function(id){var v=parseFloat(n(id).replace(',','.'));return v>0?v:null};
-  var o={id:'m'+Date.now(),zn:n('pmZn'),rad:n('pmRad'),model:n('pmModel'),kw:num('pmKw'),imax:num('pmImax'),istic:num('pmIst'),nap:n('pmNap'),prep:n('pmPrep')};
-  var mm=me?findById('members',me):null;o.by=mm?mm.name:'';
-  if(!o.zn||!o.kw||(!o.istic&&!o.imax)){toast('Vyplň značku, výkon a istič alebo max. prúd');return}
-  var L=(pomDoc().modely||[]).slice();L.push(o);
-  col('nastavenia').doc('pomocky').set({modely:L},{merge:true}).then(function(){toast('Model pridaný')}).catch(function(){toast('Uloženie zlyhalo!')});
-  logAct('pridal model klimatizácie','nastavenia',o.zn+' '+o.rad+' '+o.kw+' kW');closeEvent();
+  var mm=me?findById('members',me):null,by=mm?mm.name:'';
+  var o={rad:n('pmRad'),model:n('pmModel'),kw:num('pmKw'),imax:num('pmImax'),istic:num('pmIst'),nap:n('pmNap'),prep:n('pmPrep'),pozn:n('pmPozn'),by:by,ts:Date.now()};
+  if(!o.kw||(!o.istic&&!o.imax)){toast('Vyplň výkon a istič alebo max. prúd');return}
+  var d=pomDoc(),upd;
+  if(k&&k.indexOf('b:')===0){
+    o.k=k;upd={upravy:(d.upravy||[]).filter(function(x){return x.k!==k}).concat([o])};
+  }else{
+    o.zn=n('pmZn');if(!o.zn){toast('Vyplň značku');return}
+    var id=k?k.slice(2):'m'+Date.now();o.id=id;
+    upd={modely:(d.modely||[]).filter(function(x){return x.id!==id}).concat([o])};
+  }
+  col('nastavenia').doc('pomocky').set(upd,{merge:true}).then(function(){toast(k?'Model upravený':'Model pridaný')}).catch(function(){toast('Uloženie zlyhalo!')});
+  logAct(k?'upravil model klimatizácie':'pridal model klimatizácie','nastavenia',(o.zn||k.slice(2).replace('|',' '))+' '+o.kw+' kW');closeEvent();
+}
+function pomModReset(k){
+  if(!confirm('Vrátiť pôvodné údaje výrobcu pre tento model?'))return;
+  col('nastavenia').doc('pomocky').set({upravy:(pomDoc().upravy||[]).filter(function(x){return x.k!==k})},{merge:true}).then(function(){toast('Vrátené pôvodné údaje')}).catch(function(){toast('Uloženie zlyhalo!')});
 }
 function pomModDel(id){
   if(!confirm('Zmazať tento model z Pomôcok?'))return;
@@ -2642,7 +2667,7 @@ function pomRender(){
     box.innerHTML='<h3 style="margin:4px 2px 2px">❄️ Podľa klimatizácie</h3><div style="font-size:.82rem;color:#64748b;margin:0 2px 6px">Výkon = chladiaci výkon z typu (2,6 / 3,5 / 5,2 kW…), nie elektrický príkon. Istič a káble sú podľa technického listu výrobcu.</div>'+
       '<div class="form-grid"><label style="font-size:.85rem;color:#8e8e93">Značka<select id="pomModZn" onchange="pomModList()"><option value="">všetky</option>'+Object.keys(zns).sort().map(function(z){return '<option>'+esc(z)+'</option>'}).join('')+'</select></label>'+
       '<label style="font-size:.85rem;color:#8e8e93">Výkon (kW)<input type="text" id="pomModKw" inputmode="decimal" placeholder="napr. 3,5" oninput="pomModList()"></label></div>'+
-      '<div id="pomModRes"></div>'+(isAdmin()?'<button class="action-btn" style="background:#475569" onclick="pomModForm()">➕ Pridať model</button>':'')+
+      '<div id="pomModRes"></div>'+(isAdmin()?'<button class="action-btn" style="background:#475569;color:#fff" onclick="pomModForm()">➕ Pridať model</button>':'')+
       '<h3 style="margin:16px 2px 2px">🔌 Všeobecne podľa výkonu</h3><label style="font-size:.85rem;color:#8e8e93">Výkon spotrebiča (W) alebo prúd (A)<input type="text" id="pomW" inputmode="decimal" placeholder="napr. 3500 W alebo 20 A" oninput="pomKabList()"></label>'+
       '<div id="pomKabList"></div><div style="font-size:.8rem;color:#64748b;margin:8px 2px">Orientačne pre medený kábel, jednofázovo 230 V. Rozhoduje aj spôsob uloženia, dĺžka (úbytok napätia) a návod výrobcu zariadenia.</div>';
     pomModList();pomKabList();
@@ -5441,7 +5466,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-09.231';
+var APP_VERSION='2026-12-09.232';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
