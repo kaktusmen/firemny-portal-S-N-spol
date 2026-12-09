@@ -1252,7 +1252,7 @@ function draftF(c,a){return (c==='montaze'&&!isAdmin())?a.filter(function(m){ret
 function draftSync(){if(dbRaw.montaze)dbData.montaze=draftF('montaze',dbRaw.montaze)}
 function render(){
   draftSync();
-  try{if(pomTab==='navody'&&$('pomockySection')&&$('pomockySection').style.display==='block')pomRender()}catch(e){}
+  try{if($('pomockySection')&&$('pomockySection').style.display==='block'){if(pomTab==='navody')pomRender();else if(pomTab==='kable')pomModList()}}catch(e){}
   COLS.forEach(function(c){
     var v=V[c];if(!v)return;var el=$(v[0]);if(!el)return;
     var arr=dbData[c].slice(),empty=v[1];
@@ -2518,6 +2518,88 @@ var POM_NAV=[
 ['skolenia','Daikin heating – B2 konfigurácia parametrov','152J13G9hS6Y7o7JmKaJvlN4w9aMFy4bX']
 ];
 var POM_ZN=[['all','Všetko'],['daikin','Daikin'],['samsung','Samsung'],['lg','LG'],['hisense','Hisense'],['ine','Iné'],['tlaciva','Tlačivá'],['skolenia','Školenia']];
+/* modely klimatizácií: [značka, rad, model vonk., kW chladenie, max prúd A|null, istič A|null, napájací, prepojovací, zdroj, url] */
+var POM_MOD=[
+['Kaisai','FLY+','KKOX-09RRA1',2.6,5.6,10,'3×1,5','5×1,5','Leták Kaisai FLY+ (kaisai.com)','https://kaisai.com/files/page_files/569/fly-251210-en.pdf'],
+['Kaisai','FLY+','KKOX-12RRA1',3.5,6.7,10,'3×1,5','5×1,5','Leták Kaisai FLY+ (kaisai.com)','https://kaisai.com/files/page_files/569/fly-251210-en.pdf'],
+['Kaisai','FLY+','KKOX-18RRA1',5.2,9.3,16,'3×2,5','5×1,5','Leták Kaisai FLY+ (kaisai.com)','https://kaisai.com/files/page_files/569/fly-251210-en.pdf'],
+['Kaisai','FLY+','KKOX-24RRA1',7.0,19.0,20,'3×2,5','5×1,5','Leták Kaisai FLY+ (kaisai.com)','https://kaisai.com/files/page_files/569/fly-251210-en.pdf'],
+['Kaisai','GEO+','KKOG-09RAA1',2.7,5.32,10,'3×1,5','4×1,5','Leták Kaisai GEO+','https://efsxumtabtxiygzeidqs.supabase.co/storage/v1/object/public/docs/geo-flyer/p1.pdf'],
+['Kaisai','GEO+','KKOG-12RAA1',3.5,6.3,10,'3×1,5','4×1,5','Leták Kaisai GEO+','https://efsxumtabtxiygzeidqs.supabase.co/storage/v1/object/public/docs/geo-flyer/p1.pdf'],
+['Kaisai','GEO+','KKOG-18RAA1',5.4,8.0,16,'3×2,5','4×1,5','Leták Kaisai GEO+','https://efsxumtabtxiygzeidqs.supabase.co/storage/v1/object/public/docs/geo-flyer/p1.pdf'],
+['Kaisai','GEO+','KKOG-24RAA1',7.2,11.0,20,'3×2,5','4×1,5','Leták Kaisai GEO+','https://efsxumtabtxiygzeidqs.supabase.co/storage/v1/object/public/docs/geo-flyer/p1.pdf'],
+['Daikin','Perfera / Comfora (RXM‑R)','RXM20R5V1B',2.0,null,10,'3×2,5 až 3×4 (H05RN‑F)','4×1,5 až 4×2,5 (H05RN‑F)','Referenčná príručka RXM‑R (daikin.pl)','https://www.daikin.pl/content/dam/document-library/Installer-reference-guide/ac/split/RXM-R,ARXM-R_4PPL519439-8H_Installer%20reference%20guide_Polish.pdf'],
+['Daikin','Perfera / Comfora (RXM‑R)','RXM25R5V1B',2.5,null,13,'3×2,5 až 3×4 (H05RN‑F)','4×1,5 až 4×2,5 (H05RN‑F)','Referenčná príručka RXM‑R (daikin.pl)','https://www.daikin.pl/content/dam/document-library/Installer-reference-guide/ac/split/RXM-R,ARXM-R_4PPL519439-8H_Installer%20reference%20guide_Polish.pdf'],
+['Daikin','Perfera / Comfora (RXM‑R)','RXM35R5V1B',3.5,null,13,'3×2,5 až 3×4 (H05RN‑F)','4×1,5 až 4×2,5 (H05RN‑F)','Referenčná príručka RXM‑R (daikin.pl)','https://www.daikin.pl/content/dam/document-library/Installer-reference-guide/ac/split/RXM-R,ARXM-R_4PPL519439-8H_Installer%20reference%20guide_Polish.pdf'],
+['Daikin','Perfera / Comfora (RXM‑R)','RXM42R5V1B',4.2,null,13,'3×2,5 až 3×4 (H05RN‑F)','4×1,5 až 4×2,5 (H05RN‑F)','Návod na inštaláciu RXM‑R (SK)','https://www.daikin.eu/content/dam/document-library/installation-manuals/ac/split/ARXF-A,RXF-B,RXF-A,RXP-M,ARXM-R,RXM-R_Installation%20manual_3PSK645642-1A_Slovakian.pdf'],
+['Daikin','Perfera / Comfora (RXM‑R)','RXM50R5V1B',5.0,null,16,'3×2,5 až 3×4 (H05RN‑F)','4×1,5 až 4×2,5 (H05RN‑F)','Návod na inštaláciu RXM‑R (SK)','https://www.daikin.eu/content/dam/document-library/installation-manuals/ac/split/ARXF-A,RXF-B,RXF-A,RXP-M,ARXM-R,RXM-R_Installation%20manual_3PSK645642-1A_Slovakian.pdf'],
+['Daikin','Perfera / Comfora (RXM‑R)','RXM60R5V1B',6.0,null,16,'3×2,5 až 3×4 (H05RN‑F)','4×1,5 až 4×2,5 (H05RN‑F)','Návod na inštaláciu RXM‑R (SK)','https://www.daikin.eu/content/dam/document-library/installation-manuals/ac/split/ARXF-A,RXF-B,RXF-A,RXP-M,ARXM-R,RXM-R_Installation%20manual_3PSK645642-1A_Slovakian.pdf'],
+['Daikin','Sensira (RXF‑F)','RXF20F5V1B',2.0,null,16,'podľa predpisov','4×1,5 a viac','Návod na inštaláciu RXF‑F (SK)','https://www.daikin.eu/content/dam/document-library/installation-manuals/ac/split/rxf-f/RXF20-42F_Installation%20manual_3PSK748643-15S_Slovakian.pdf'],
+['Daikin','Sensira (RXF‑F)','RXF25F5V1B',2.5,null,16,'podľa predpisov','4×1,5 a viac','Návod na inštaláciu RXF‑F (SK)','https://www.daikin.eu/content/dam/document-library/installation-manuals/ac/split/rxf-f/RXF20-42F_Installation%20manual_3PSK748643-15S_Slovakian.pdf'],
+['Daikin','Sensira (RXF‑F)','RXF35F5V1B',3.5,null,16,'podľa predpisov','4×1,5 a viac','Návod na inštaláciu RXF‑F (SK)','https://www.daikin.eu/content/dam/document-library/installation-manuals/ac/split/rxf-f/RXF20-42F_Installation%20manual_3PSK748643-15S_Slovakian.pdf'],
+['Daikin','Sensira (RXF‑F)','RXF42F5V1B',4.2,null,16,'podľa predpisov','4×1,5 a viac','Návod na inštaláciu RXF‑F (SK)','https://www.daikin.eu/content/dam/document-library/installation-manuals/ac/split/rxf-f/RXF20-42F_Installation%20manual_3PSK748643-15S_Slovakian.pdf'],
+['TCL','BreezeIN','9k',2.6,9.0,null,'','','Technický list BreezeIN P4S3 (taloon.com)','https://www.taloon.com/media/attachments/tcl/P4S3.pdf'],
+['TCL','BreezeIN','12k',3.5,10.0,null,'','','Technický list BreezeIN P4S3 (taloon.com)','https://www.taloon.com/media/attachments/tcl/P4S3.pdf'],
+['TCL','BreezeIN','18k',5.2,13.0,null,'','','Technický list BreezeIN P4S3 (taloon.com)','https://www.taloon.com/media/attachments/tcl/P4S3.pdf'],
+['Hisense','Energy Pro Plus','QG25XV0E',2.6,7.0,null,'','4 vodiče + PE','Leták ZSE Klíma Premium Hisense','https://www.zse.sk/dokumenty/letak-zse-klima-premium-hisense.pdf'],
+['Hisense','Energy Pro Plus','QG35XV0E',3.5,7.0,null,'','4 vodiče + PE','Leták ZSE Klíma Premium Hisense','https://www.zse.sk/dokumenty/letak-zse-klima-premium-hisense.pdf']
+];
+var POM_IST=[6,10,13,16,20,25,32];
+function pomModAll(){
+  var a=POM_MOD.map(function(m){return {zn:m[0],rad:m[1],model:m[2],kw:m[3],imax:m[4],istic:m[5],nap:m[6],prep:m[7],zdroj:m[8],url:m[9]}});
+  (pomDoc().modely||[]).forEach(function(m){a.push({zn:m.zn,rad:m.rad||'',model:m.model||'',kw:+m.kw||0,imax:m.imax?+m.imax:null,istic:m.istic?+m.istic:null,nap:m.nap||'',prep:m.prep||'',zdroj:'pridal '+(m.by||'správca'),url:'',id:m.id,vlastny:1})});
+  return a;
+}
+function pomIsticOdhad(imax){var x=imax*1.25;for(var i=0;i<POM_IST.length;i++)if(POM_IST[i]>=x)return POM_IST[i];return null}
+function pomNapOdhad(ist){return ist<=10?'3×1,5':(ist<=16?'3×2,5':(ist<=25?'3×4':'3×6'))}
+function pomModHtml(m){
+  var odh=!m.istic&&m.imax,ist=m.istic||(odh?pomIsticOdhad(m.imax):null),nap=m.nap||(ist?pomNapOdhad(ist):'');
+  var r=function(l,v,w){return v?'<div style="display:flex;justify-content:space-between;gap:10px;padding:3px 0"><span style="color:#64748b">'+l+'</span><b style="text-align:right">'+v+(w?' <span style="color:#b45309;font-weight:600">(odhad)</span>':'')+'</b></div>':''};
+  return '<div style="background:#fff;border-radius:14px;box-shadow:0 1px 4px rgba(0,0,0,.08);padding:12px 14px;margin:8px 0">'+
+    '<div style="font-weight:700;font-size:1rem">'+esc(m.zn+' '+m.rad)+' · '+String(m.kw).replace('.',',')+' kW</div><div style="color:#64748b;font-size:.82rem;margin-bottom:6px">'+esc(m.model)+'</div>'+
+    r('Istič',ist?esc(ist+' A'):'výrobca neuvádza',odh)+r('Napájací kábel (do vonk. j.)',nap?esc(nap):'',odh&&!m.nap)+r('Prepojovací kábel',esc(m.prep))+r('Max. prúd',m.imax?esc(String(m.imax).replace('.',',')+' A'):'')+
+    (odh?'<div style="font-size:.78rem;color:#b45309;margin-top:4px">Výrobca v liste istič neuvádza – odhad = max. prúd × 1,25 zaokrúhlené na istič. Over na štítku jednotky.</div>':'')+
+    '<div style="font-size:.78rem;color:#64748b;margin-top:4px">Zdroj: '+(m.url?'<a href="'+esc(m.url)+'" target="_blank" rel="noopener">'+esc(m.zdroj)+'</a>':esc(m.zdroj))+
+    (m.vlastny&&isAdmin()?' · <a href="#" onclick="pomModDel(\''+esc(m.id)+'\');return false" style="color:#b91c1c">zmazať</a>':'')+'</div></div>';
+}
+function pomModList(){
+  var el=$('pomModRes');if(!el)return;
+  var zn=$('pomModZn').value,kw=parseFloat(($('pomModKw').value||'').replace(',','.'));
+  var L=pomModAll().filter(function(m){return !zn||m.zn===zn});
+  if(kw>0){
+    var exact=L.filter(function(m){return Math.abs(m.kw-kw)<=0.15});
+    if(exact.length)L=exact;
+    else{var up=L.filter(function(m){return m.kw>=kw}).sort(function(a,b){return a.kw-b.kw});var k0=up.length?up[0].kw:null;L=k0==null?[]:up.filter(function(m){return m.kw===k0});if(L.length)L.unshift('near')}
+  }else if(!zn){el.innerHTML='<div style="color:#64748b;font-size:.88rem;padding:6px 2px">Vyber značku alebo zadaj výkon.</div>';return}
+  var near=L[0]==='near';if(near)L=L.slice(1);
+  el.innerHTML=(near?'<div style="font-size:.85rem;color:#b45309;margin:6px 2px">Presne '+esc(String(kw).replace('.',','))+' kW v tabuľke nie je, ukazujem najbližší vyšší výkon.</div>':'')+
+    (L.length?L.sort(function(a,b){return a.zn.localeCompare(b.zn)||a.kw-b.kw}).map(pomModHtml).join(''):'<div style="color:#64748b;padding:6px 2px">Pre tento výber nie je model v tabuľke.'+(isAdmin()?' Pridaj ho tlačidlom nižšie.':'')+'</div>');
+}
+function pomModForm(){
+  var zns={};pomModAll().forEach(function(m){zns[m.zn]=1});
+  $('eventModalBody').innerHTML='<h3>➕ Model klimatizácie</h3><div style="font-size:.85rem;color:#64748b;margin-bottom:6px">Údaje opíš z technického listu alebo štítku jednotky.</div>'+
+    '<input type="text" id="pmZn" list="pmZnL" placeholder="Značka (napr. Kaisai)"><datalist id="pmZnL">'+Object.keys(zns).map(function(z){return '<option value="'+esc(z)+'">'}).join('')+'</datalist>'+
+    '<input type="text" id="pmRad" placeholder="Rad (napr. ICE)"><input type="text" id="pmModel" placeholder="Model vonkajšej jednotky">'+
+    '<input type="text" id="pmKw" inputmode="decimal" placeholder="Chladiaci výkon kW (napr. 3,5)"><input type="text" id="pmImax" inputmode="decimal" placeholder="Max. prúd A (nepovinné)">'+
+    '<input type="text" id="pmIst" inputmode="numeric" placeholder="Istič A (napr. 16)"><input type="text" id="pmNap" placeholder="Napájací kábel (napr. 3×2,5)"><input type="text" id="pmPrep" placeholder="Prepojovací kábel (napr. 4×1,5)">'+
+    '<div class="modal-actions"><button class="btn-edit" style="background:#16a34a" onclick="pomModSave()">💾 Uložiť</button><button class="btn-delete" style="background:#64748b;color:#fff" onclick="closeEvent()">Zrušiť</button></div>';
+  $('eventModal').style.display='flex';
+}
+function pomModSave(){
+  var n=function(id){return ($(id).value||'').trim()},num=function(id){var v=parseFloat(n(id).replace(',','.'));return v>0?v:null};
+  var o={id:'m'+Date.now(),zn:n('pmZn'),rad:n('pmRad'),model:n('pmModel'),kw:num('pmKw'),imax:num('pmImax'),istic:num('pmIst'),nap:n('pmNap'),prep:n('pmPrep')};
+  var mm=me?findById('members',me):null;o.by=mm?mm.name:'';
+  if(!o.zn||!o.kw||(!o.istic&&!o.imax)){toast('Vyplň značku, výkon a istič alebo max. prúd');return}
+  var L=(pomDoc().modely||[]).slice();L.push(o);
+  col('nastavenia').doc('pomocky').set({modely:L},{merge:true}).then(function(){toast('Model pridaný')}).catch(function(){toast('Uloženie zlyhalo!')});
+  logAct('pridal model klimatizácie','nastavenia',o.zn+' '+o.rad+' '+o.kw+' kW');closeEvent();
+}
+function pomModDel(id){
+  if(!confirm('Zmazať tento model z Pomôcok?'))return;
+  var L=(pomDoc().modely||[]).filter(function(x){return x.id!==id});
+  col('nastavenia').doc('pomocky').set({modely:L},{merge:true}).catch(function(){toast('Mazanie zlyhalo!')});
+}
+
 var pomTab='kody',pomZn='all';
 function pomDoc(){return dbData.nastavenia.filter(function(x){return x.id==='pomocky'})[0]||{}}
 function pomAll(){
@@ -2556,9 +2638,14 @@ function pomRender(){
       '<div style="font-size:.8rem;color:#64748b;margin:0 2px 6px">Chybové kódy Daikin – klimatizácie (z Disku: Pomôcky).</div><div id="pomKodList" style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08)"></div>';
     pomKodList();
   }else if(pomTab==='kable'){
-    box.innerHTML='<label style="font-size:.85rem;color:#8e8e93">Výkon spotrebiča (W) alebo prúd (A)<input type="text" id="pomW" inputmode="decimal" placeholder="napr. 3500 W alebo 20 A" oninput="pomKabList()"></label>'+
+    var zns={};pomModAll().forEach(function(m){zns[m.zn]=1});
+    box.innerHTML='<h3 style="margin:4px 2px 2px">❄️ Podľa klimatizácie</h3><div style="font-size:.82rem;color:#64748b;margin:0 2px 6px">Výkon = chladiaci výkon z typu (2,6 / 3,5 / 5,2 kW…), nie elektrický príkon. Istič a káble sú podľa technického listu výrobcu.</div>'+
+      '<div class="form-grid"><label style="font-size:.85rem;color:#8e8e93">Značka<select id="pomModZn" onchange="pomModList()"><option value="">všetky</option>'+Object.keys(zns).sort().map(function(z){return '<option>'+esc(z)+'</option>'}).join('')+'</select></label>'+
+      '<label style="font-size:.85rem;color:#8e8e93">Výkon (kW)<input type="text" id="pomModKw" inputmode="decimal" placeholder="napr. 3,5" oninput="pomModList()"></label></div>'+
+      '<div id="pomModRes"></div>'+(isAdmin()?'<button class="action-btn" style="background:#475569" onclick="pomModForm()">➕ Pridať model</button>':'')+
+      '<h3 style="margin:16px 2px 2px">🔌 Všeobecne podľa výkonu</h3><label style="font-size:.85rem;color:#8e8e93">Výkon spotrebiča (W) alebo prúd (A)<input type="text" id="pomW" inputmode="decimal" placeholder="napr. 3500 W alebo 20 A" oninput="pomKabList()"></label>'+
       '<div id="pomKabList"></div><div style="font-size:.8rem;color:#64748b;margin:8px 2px">Orientačne pre medený kábel, jednofázovo 230 V. Rozhoduje aj spôsob uloženia, dĺžka (úbytok napätia) a návod výrobcu zariadenia.</div>';
-    pomKabList();
+    pomModList();pomKabList();
   }else{
     var all=pomAll(),L=all.filter(function(x){return pomZn==='all'||x.zn===pomZn});
     var used={};all.forEach(function(x){used[x.zn]=1});
@@ -3995,7 +4082,7 @@ function showLeave(id){
   $('eventModal').style.display='flex';
 }
 var HELP=[
-['📚 Pomôcky',0,'<b>Nástroje → 📚 Pomôcky</b> (správca aj vo <b>Viac</b>, technik aj dlaždica na úvode). Tri časti: <b>⚠️ Chybové kódy</b> Daikin klimatizácií s vyhľadávaním a postupom, ako kód zistiť na ovládači; <b>🔌 Káble a ističe</b> – prierez kábla, istič a max. výkon (1,5 až 16 mm²); zadaj výkon vo W alebo prúd v A a ukáže sa vhodný kábel a istič; <b>📘 Návody</b> – manuály Daikin, Samsung, LG, Hisense, tlačivá a školenia z Google Disku. V detaile montáže je tlačidlo <b>📘 Návody</b> podľa značky zariadenia. Keď v chybovom hlásení napíšeš kód (napr. U4), hneď sa ukáže, čo znamená.'],
+['📚 Pomôcky',0,'<b>Nástroje → 📚 Pomôcky</b> (správca aj vo <b>Viac</b>, technik aj dlaždica na úvode). Tri časti: <b>⚠️ Chybové kódy</b> Daikin klimatizácií s vyhľadávaním a postupom, ako kód zistiť na ovládači; <b>🔌 Káble a ističe</b> – vyber značku klimatizácie a výkon v kW (chladiaci výkon z typu) a ukáže sa istič, napájací a prepojovací kábel podľa technického listu výrobcu (Kaisai, Daikin, TCL, Hisense; správca vie pridať ďalší model). Nižšie je všeobecná tabuľka: zadaj výkon vo W alebo prúd v A; <b>📘 Návody</b> – manuály Daikin, Samsung, LG, Hisense, tlačivá a školenia z Google Disku. V detaile montáže je tlačidlo <b>📘 Návody</b> podľa značky zariadenia. Keď v chybovom hlásení napíšeš kód (napr. U4), hneď sa ukáže, čo znamená.'],
 ['🔤 Zoradenie klientov',0,'V zozname <b>Klienti</b> je pod hľadaním prepínač <b>🔤 Abecedne</b> / <b>🆕 Najnovšie</b>. Najnovšie ukáže hore naposledy pridaných klientov (u starších klientov sa použije dátum ich poslednej zákazky alebo obhliadky). Voľba sa zapamätá.'],
 ['✍️ Podpisy po jednom',0,'Krok <b>Podpisy</b> ide za sebou. Najprv sa podpíše <b>technik</b> do veľkého poľa a ťukne <b>✔ Uložiť</b>. Potom sa zobrazí nové pole pre <b>zákazníka</b>, ten sa podpíše a znova <b>✔ Uložiť</b> – apka prejde na ďalší krok. <b>🧹 Vymazať podpis</b> zmaže pole a môžeš podpísať znova. Tlačidlom <b>‹ Podpis technika znova</b> sa vrátiš k podpisu technika.'],
 ['🧭 Nové usporiadanie apky',0,'Apka má nové rozloženie: dole <b>Dnes · Zákazky · + · Klienti · Tím</b> (technik namiesto Tímu vidí Správy). <b>Zákazky</b> majú prepínače Montáže/Servisy/Obhliadky a Aktívne/Čakajú/Hotové. Hore vpravo je <b>🧰</b> (nástroje) a <b>⚙️</b> (Viac, nastavenia). Dnes ukazuje len dnešné a zajtrajšie zákazky. Ak by ti niečo chýbalo, v <b>Nastavenia → Usporiadanie</b> sa dá prepnúť späť na pôvodné.'],
@@ -5354,7 +5441,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-09.230';
+var APP_VERSION='2026-12-09.231';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
