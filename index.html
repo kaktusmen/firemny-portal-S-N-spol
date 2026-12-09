@@ -4197,6 +4197,7 @@ function clientCard(id,view){
       bt('🕘','História prác',nHist,"clientCard("+cidq+",'hist')",'#2563eb')+
       bt('🛠','Záručný servis',pl.length?fmtD(pl[0]):'',"clientCard("+cidq+",'srv')",'#7c3aed')+
       bt('📞','Chybové hlásenia',nHov,"clientCard("+cidq+",'err')",'#dc2626')+
+      bt('📷','Fotky',clientFotoJobs(c).reduce(function(n,m){return n+(m.fotoCount||0)},0),"clientFotky("+cidq+")",'#7c3aed')+
       bt('🧾','Protokoly',(dbData.protokoly||[]).filter(function(x){return x.clientId===c.id}).length,"protList("+cidq+")",'#475569')+
       bt('⏰','Pripomeň mi','',"remForm({clientId:"+cidq+"})",'#d97706')+'</div>'+
       '<div class="modal-actions"><button class="btn-edit" onclick="closeEvent();editClient('+cidq+')">Upraviť klienta</button>'+
@@ -4341,6 +4342,23 @@ function protPrintGo(o,asPdf,w,fl){
   w.document.open();w.document.write(h);w.document.close();
 }
 
+function clientFotoJobs(c){
+  var seen={},out=[];
+  dbData.montaze.filter(function(m){return m.clientId===c.id}).concat(clientInstalls(c)).forEach(function(m){if(m&&m.id&&!seen[m.id]){seen[m.id]=1;out.push(m)}});
+  return out.sort(function(a,b){return (b.date||'').localeCompare(a.date||'')});
+}
+function clientFotky(cid){
+  var c=findById('clients',cid);if(!c)return;
+  var q="'"+esc(cid)+"'",jobs=clientFotoJobs(c);
+  $('eventModalBody').innerHTML='<h3>📷 Fotky – '+esc(nm(c))+'</h3><div id="cfBody"><div class="td-none">Načítavam…</div></div>'+
+    '<div class="modal-actions"><button class="btn-delete" style="background:#64748b" onclick="clientCard('+q+')">‹ Späť ku karte</button></div>';
+  $('eventModal').style.display='flex';
+  Promise.all(jobs.map(function(m){return fotoGet(m.id).catch(function(){return []}).then(function(a){return {m:m,a:a}})})).then(function(r){
+    var b=document.getElementById('cfBody');if(!b)return;
+    r=r.filter(function(x){return x.a.length});
+    b.innerHTML=r.map(function(x){return '<div class="modal-row"><strong>'+esc((x.m.title||'Montáž')+(x.m.date?' · '+fmtD(x.m.date):''))+'</strong> <small style="color:#8e8e93">('+x.a.length+')</small></div><div class="foto-grid">'+x.a.map(function(f){return '<div class="foto"><img src="'+f.data+'" onclick="fotoView(\''+esc(x.m.id)+'\',\''+esc(f.id)+'\')" alt="fotka"></div>'}).join('')+'</div>'}).join('')||'<div class="td-none">Zatiaľ žiadne fotky.</div>';
+  });
+}
 function clientDetail(c){
   var rh=function(l,h){return '<div class="modal-row"><strong>'+l+':</strong> '+h+'</div>'};
   return '<h3>👤 '+esc(nm(c))+(c.obec?' – '+esc(c.obec):'')+'</h3>'+
@@ -5191,7 +5209,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-09.229';
+var APP_VERSION='2026-12-09.230';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
