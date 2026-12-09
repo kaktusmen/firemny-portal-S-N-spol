@@ -2477,7 +2477,14 @@ var POM_KODY=[
 ['U5','Chyba komunikácie s diaľkovým ovládačom','Ovládač „nevidí“ jednotku – skontrolujte kábel alebo batérie.'],
 ['U7','Chyba komunikácie medzi vonkajšími jednotkami','Pri viacerých vonkajších jednotkách (napr. vo väčších systémoch) neprebieha komunikácia správne.']
 ];
-var POM_KAB={"CYKY":[["2 × 1,5",2,1.5,null,20,"10,0"],["3 × 1,5",3,1.5,null,17,"10,5"],["4 × 1,5",4,1.5,null,18,"11,5"],["5 × 1,5",5,1.5,null,18,"12,0"],["7 × 1,5",7,1.5,13,19,"13,6"],["12 × 1,5",12,1.5,12,16,"18,1"],["19 × 1,5",19,1.5,9,14,"20,8"],["24 × 1,5",24,1.5,9,14,"24,6"],["2 × 2,5",2,2.5,null,27,"11,0"],["3 × 2,5",3,2.5,null,24,"12,0"],["4 × 2,5",4,2.5,null,25,"13,5"],["5 × 2,5",5,2.5,null,25,"14,0"],["7 × 2,5",7,2.5,18,25,"15,8"],["12 × 2,5",12,2.5,16,21,"20,6"],["19 × 2,5",19,2.5,13,18,"24,1"],["24 × 2,5",24,2.5,11,18,"28,2"],["2 × 4",2,4.0,null,35,"12,9"],["3 × 4",3,4.0,null,31,"13,6"],["4 × 4",4,4.0,null,33,"15,0"],["5 × 4",5,4.0,null,33,"16,0"],["7 × 4",7,4.0,30,34,"18,4"],["2 × 6",2,6.0,null,46,"14,2"],["3 × 6",3,6.0,null,46,"15,6"],["4 × 6",4,6.0,null,41,"16,5"],["5 × 6",5,6.0,null,41,"16,1"],["4 × 10",4,10.0,null,60,"18,5"],["5 × 10",5,10.0,null,60,"18,8"],["4 × 16",4,16.0,null,80,"22,0"],["5 × 16",5,16.0,null,80,"22,1"],["4 × 25",4,25.0,102,134,"26,1"],["5 × 25",5,25.0,102,134,"28,1"],["3 × 35 + 25",3,35.0,125,161,"28,1"],["5 × 35",5,35.0,125,161,"31,6"],["3 × 50 + 35",3,50.0,155,191,"30,8"],["5 × 50",5,50.0,155,191,"33,9"],["3 × 70 + 50",3,70.0,195,236,"32,9"],["3 × 95 + 50",3,95.0,240,280,"37,9"],["3 × 120 + 50",3,120.0,280,317,"41,1"],["3 × 150 + 70",3,150.0,320,359,"45,1"],["3 × 185 + 95",3,185.0,360,401,"49,9"],["3 × 240 + 120",3,240.0,425,464,"55,8"]],"AYKY":[["4 × 10",4,10.0,null,47,"18,5"],["4 × 16",4,16.0,null,64,"22,0"],["4 × 25",4,25.0,78,103,"25,9"],["5 × 25",5,25.0,78,103,"26,0"],["4 × 35",4,35.0,96,125,"28,3"],["5 × 35",5,35.0,96,125,"28,9"],["4 × 50",4,50.0,117,147,"32,4"],["4 × 70",4,70.0,150,183,"36,2"],["3 × 95 + 70",3,95.0,182,216,"38,1"],["3 × 120 + 70",3,120.0,212,245,"40,9"],["3 × 150 + 70",3,150.0,245,278,"44,0"],["3 × 185 + 95",3,185.0,280,313,"49,1"],["3 × 240 + 120",3,240.0,330,359,"53,1"]],"CY":[["1 × 0,75",1,0.75,null,15,"2,6"],["1 × 1",1,1.0,null,18,"2,8"],["1 × 1,5",1,1.5,null,23,"3,3"],["1 × 2,5",1,2.5,null,30,"3,9"],["1 × 4",1,4.0,null,41,"4,4"],["1 × 6",1,6.0,null,53,"4,9"],["1 × 10",1,10.0,null,73,"6,4"]]};
+var POM_KAB=[
+['1,5',10,'10 A',2300,'2 300 W','💡','Osvetlenie'],
+['2,5',16,'16 A',3680,'3 680 W','🔌','Zásuvky'],
+['4',25,'20–25 A',5750,'5 750 W','❄️','Klimatizácia'],
+['6',32,'32 A',7360,'7 360 W','🌡','Tepelné čerpadlo, stĺpová klíma'],
+['10',50,'40–50 A',11500,'9 200–11 500 W','⚙️','Motory, väčšie odbery'],
+['16',63,'63 A',14500,'14 500 W','🗄','Hlavný prívod, podružný rozvádzač']
+];
 var POM_GD='https://drive.google.com/file/d/';
 var POM_NAV=[
 ['daikin','Altherma 3 (ERGA, EHVH, EHVX) – referenčná príručka pre inštalatéra (SK)','1pdm1_wokxJphmKeyDCHF8D6ozc-RNteO'],
@@ -2541,7 +2548,7 @@ function pomKodHtml(k){
 }
 function pomRender(){
   var seg=$('pomSeg'),box=$('pomBody');if(!seg||!box)return;
-  seg.innerHTML=[['kody','⚠️ Chybové kódy'],['kable','🔌 Káble'],['navody','📘 Návody']].map(function(x){return '<button class="'+(pomTab===x[0]?'on':'')+'" onclick="pomSet(\''+x[0]+'\')">'+x[1]+'</button>'}).join('');
+  seg.innerHTML=[['kody','⚠️ Chybové kódy'],['kable','🔌 Káble a ističe'],['navody','📘 Návody']].map(function(x){return '<button class="'+(pomTab===x[0]?'on':'')+'" onclick="pomSet(\''+x[0]+'\')">'+x[1]+'</button>'}).join('');
   if(pomTab==='kody'){
     box.innerHTML='<input type="search" id="pomKodQ" placeholder="🔍 Kód alebo slovo (napr. U4, ventilátor)" oninput="pomKodList()" autocomplete="off">'+
       '<details style="margin:6px 0 10px"><summary style="font-weight:600;cursor:pointer;padding:6px 2px">Ako zistiť kód na ovládači Daikin</summary><ol style="margin:6px 0 0 18px;padding:0;font-size:.9rem;line-height:1.45">'+
@@ -2549,11 +2556,8 @@ function pomRender(){
       '<div style="font-size:.8rem;color:#64748b;margin:0 2px 6px">Chybové kódy Daikin – klimatizácie (z Disku: Pomôcky).</div><div id="pomKodList" style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08)"></div>';
     pomKodList();
   }else if(pomTab==='kable'){
-    box.innerHTML='<div class="form-grid"><label style="font-size:.85rem;color:#8e8e93">Potrebný prúd (A)<input type="number" id="pomA" inputmode="decimal" placeholder="napr. 25" oninput="pomKabList()"></label>'+
-      '<label style="font-size:.85rem;color:#8e8e93">Kábel<select id="pomTyp" onchange="pomKabList()"><option>CYKY</option><option>AYKY</option><option value="CY">CY (vodič)</option></select></label>'+
-      '<label style="font-size:.85rem;color:#8e8e93">Uloženie<select id="pomUl" onchange="pomKabList()"><option value="3">vo vzduchu</option><option value="4" selected>v zemi</option></select></label>'+
-      '<label style="font-size:.85rem;color:#8e8e93">Počet žíl<select id="pomZil" onchange="pomKabList()"><option value="">všetky</option><option>2</option><option>3</option><option>4</option><option>5</option><option>7</option></select></label></div>'+
-      '<div id="pomKabList"></div><div style="font-size:.8rem;color:#64748b;margin:8px 2px">Hodnoty sú prepísané z tabuľky „Prúdové zaťaženie káblov CYKY/AYKY/CY“ na Disku (– = hodnota v tabuľke nie je). Sú orientačné: rozhoduje spôsob uloženia, istič, dĺžka a úbytok napätia. <a href="'+POM_GD+'1hLqlCY4gdGTX7Jc-yDrUdf4Ltc1A8-ZW/view" target="_blank" rel="noopener">Otvoriť originál</a></div>';
+    box.innerHTML='<label style="font-size:.85rem;color:#8e8e93">Výkon spotrebiča (W) alebo prúd (A)<input type="text" id="pomW" inputmode="decimal" placeholder="napr. 3500 W alebo 20 A" oninput="pomKabList()"></label>'+
+      '<div id="pomKabList"></div><div style="font-size:.8rem;color:#64748b;margin:8px 2px">Orientačne pre medený kábel, jednofázovo 230 V. Rozhoduje aj spôsob uloženia, dĺžka (úbytok napätia) a návod výrobcu zariadenia.</div>';
     pomKabList();
   }else{
     var all=pomAll(),L=all.filter(function(x){return pomZn==='all'||x.zn===pomZn});
@@ -2574,16 +2578,11 @@ function pomKodList(){
 }
 function pomKabList(){
   var el=$('pomKabList');if(!el)return;
-  var typ=$('pomTyp').value,ci=typ==='CY'?4:+$('pomUl').value,zil=$('pomZil').value,a=parseFloat(($('pomA').value||'').replace(',','.'));
-  $('pomUl').disabled=typ==='CY';$('pomZil').disabled=typ==='CY';
-  var rows=POM_KAB[typ].filter(function(r){return typ==='CY'||!zil||String(r[1])===zil});
-  var ok=a>0?rows.filter(function(r){return r[ci]!=null&&r[ci]>=a}).sort(function(x,y){return x[2]-y[2]||x[ci]-y[ci]}):[];
-  var best=ok[0];
-  var head=a>0?(best?'<div class="modal-row" style="background:#ecfdf5;border-left:4px solid #16a34a;padding:10px 12px;border-radius:8px;margin:8px 0"><b>Najmenší prierez z tabuľky pre '+esc(String(a))+' A:</b> '+typ+' '+esc(best[0])+' ('+best[ci]+' A'+(typ==='CY'?'':', '+(ci===3?'vo vzduchu':'v zemi'))+')</div>':'<div class="modal-row" style="background:#fef2f2;border-left:4px solid #dc2626;padding:10px 12px;border-radius:8px;margin:8px 0">Žiadny kábel z tabuľky nevyhovuje.</div>'):'';
-  var th='<tr style="text-align:left"><th style="padding:6px">Kábel</th>'+(typ==='CY'?'<th style="padding:6px">Zaťažiteľnosť A</th>':'<th style="padding:6px">Vzduch A</th><th style="padding:6px">Zem A</th>')+'<th style="padding:6px">Ø mm</th></tr>';
-  var tr=rows.map(function(r){var g=a>0&&r[ci]!=null&&r[ci]>=a,b=best&&r===best;
-    return '<tr style="border-top:1px solid rgba(0,0,0,.06);'+(b?'background:#bbf7d0;font-weight:700':(g?'background:#f0fdf4':(a>0?'color:#94a3b8':'')))+'"><td style="padding:6px">'+esc(r[0])+'</td>'+(typ==='CY'?'<td style="padding:6px">'+(r[4]==null?'–':r[4])+'</td>':'<td style="padding:6px">'+(r[3]==null?'–':r[3])+'</td><td style="padding:6px">'+(r[4]==null?'–':r[4])+'</td>')+'<td style="padding:6px">'+esc(r[5])+'</td></tr>'}).join('');
-  el.innerHTML=head+'<div style="background:#fff;border-radius:16px;overflow:auto;box-shadow:0 1px 4px rgba(0,0,0,.08)"><table style="width:100%;border-collapse:collapse;font-size:.9rem">'+th+tr+'</table></div>';
+  var t=($('pomW').value||'').replace(',','.').toLowerCase(),v=parseFloat(t),isA=/a\s*$/.test(t.trim())||(v>0&&v<=63&&!/w/.test(t)),best=null;
+  if(v>0)best=POM_KAB.filter(function(r){return isA?r[1]>=v:r[3]>=v})[0]||'x';
+  var head=v>0?(best!=='x'?'<div style="background:#dcfce7;color:#14532d;border-left:4px solid #16a34a;padding:10px 12px;border-radius:8px;margin:8px 0;font-size:1rem">'+esc(String(v))+(isA?' A':' W')+' → kábel <b>'+best[0]+' mm²</b>, istič <b>'+best[2]+'</b></div>':'<div style="background:#fee2e2;color:#7f1d1d;border-left:4px solid #dc2626;padding:10px 12px;border-radius:8px;margin:8px 0">Nad 63 A / 14 500 W – treba trojfázový prívod alebo výpočet.</div>'):'';
+  el.innerHTML=head+'<div style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-top:8px">'+POM_KAB.map(function(r){var on=best&&best===r;
+    return '<div class="cl-row" style="cursor:default;'+(on?'box-shadow:inset 6px 0 0 #16a34a':'')+'"><i class="cl-av" style="background:#b45309;font-style:normal;font-size:.78rem;min-width:52px;width:auto;padding:0 6px;border-radius:10px">'+r[0]+' mm²</i><div class="cl-tx" style="white-space:normal"><b style="white-space:normal">Istič '+r[2]+' · max '+r[4]+'</b><span style="white-space:normal">'+r[5]+' '+esc(r[6])+'</span></div></div>'}).join('')+'</div>';
 }
 function pomAdd(){
   $('eventModalBody').innerHTML='<h3>➕ Odkaz na návod</h3>'+
@@ -3996,7 +3995,7 @@ function showLeave(id){
   $('eventModal').style.display='flex';
 }
 var HELP=[
-['📚 Pomôcky',0,'<b>Nástroje → 📚 Pomôcky</b> (správca aj vo <b>Viac</b>, technik aj dlaždica na úvode). Tri časti: <b>⚠️ Chybové kódy</b> Daikin klimatizácií s vyhľadávaním a postupom, ako kód zistiť na ovládači; <b>🔌 Káble</b> – tabuľka CYKY/AYKY/CY: zadaj prúd a uvidíš najmenší prierez z tabuľky; <b>📘 Návody</b> – manuály Daikin, Samsung, LG, Hisense, tlačivá a školenia z Google Disku. V detaile montáže je tlačidlo <b>📘 Návody</b> podľa značky zariadenia. Keď v chybovom hlásení napíšeš kód (napr. U4), hneď sa ukáže, čo znamená.'],
+['📚 Pomôcky',0,'<b>Nástroje → 📚 Pomôcky</b> (správca aj vo <b>Viac</b>, technik aj dlaždica na úvode). Tri časti: <b>⚠️ Chybové kódy</b> Daikin klimatizácií s vyhľadávaním a postupom, ako kód zistiť na ovládači; <b>🔌 Káble a ističe</b> – prierez kábla, istič a max. výkon (1,5 až 16 mm²); zadaj výkon vo W alebo prúd v A a ukáže sa vhodný kábel a istič; <b>📘 Návody</b> – manuály Daikin, Samsung, LG, Hisense, tlačivá a školenia z Google Disku. V detaile montáže je tlačidlo <b>📘 Návody</b> podľa značky zariadenia. Keď v chybovom hlásení napíšeš kód (napr. U4), hneď sa ukáže, čo znamená.'],
 ['🔤 Zoradenie klientov',0,'V zozname <b>Klienti</b> je pod hľadaním prepínač <b>🔤 Abecedne</b> / <b>🆕 Najnovšie</b>. Najnovšie ukáže hore naposledy pridaných klientov (u starších klientov sa použije dátum ich poslednej zákazky alebo obhliadky). Voľba sa zapamätá.'],
 ['✍️ Podpisy po jednom',0,'Krok <b>Podpisy</b> ide za sebou. Najprv sa podpíše <b>technik</b> do veľkého poľa a ťukne <b>✔ Uložiť</b>. Potom sa zobrazí nové pole pre <b>zákazníka</b>, ten sa podpíše a znova <b>✔ Uložiť</b> – apka prejde na ďalší krok. <b>🧹 Vymazať podpis</b> zmaže pole a môžeš podpísať znova. Tlačidlom <b>‹ Podpis technika znova</b> sa vrátiš k podpisu technika.'],
 ['🧭 Nové usporiadanie apky',0,'Apka má nové rozloženie: dole <b>Dnes · Zákazky · + · Klienti · Tím</b> (technik namiesto Tímu vidí Správy). <b>Zákazky</b> majú prepínače Montáže/Servisy/Obhliadky a Aktívne/Čakajú/Hotové. Hore vpravo je <b>🧰</b> (nástroje) a <b>⚙️</b> (Viac, nastavenia). Dnes ukazuje len dnešné a zajtrajšie zákazky. Ak by ti niečo chýbalo, v <b>Nastavenia → Usporiadanie</b> sa dá prepnúť späť na pôvodné.'],
@@ -5355,7 +5354,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-09.229';
+var APP_VERSION='2026-12-09.230';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
