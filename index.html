@@ -1101,7 +1101,7 @@ function tabFor(id){
   }
   if(navBack==='more')return 'more';
   if(navBack==='work')return 'work';
-  var m={spravySection:'msg',volnoSection:isAdmin()?'more':'leave',calendarSection:'cal',searchSection:'home',clientsSection:'more',autaSection:'more',hovorySection:'more',montazSection:'work',montazListSection:'work',obhliadkyListSection:'work',obhliadkaSection:'work',chladivoSection:'work',myTasksSection:'home',routeSection:'home'};
+  var m={spravySection:'msg',volnoSection:isAdmin()?'more':'leave',calendarSection:'cal',searchSection:'home',clientsSection:'more',autaSection:'more',hovorySection:'more',pomockySection:isAdmin()?'more':'home',montazSection:'work',montazListSection:'work',obhliadkyListSection:'work',obhliadkaSection:'work',chladivoSection:'work',myTasksSection:'home',routeSection:'home'};
   return m[id]||'more';
 }
 function openSection(id,title,from){
@@ -1252,6 +1252,7 @@ function draftF(c,a){return (c==='montaze'&&!isAdmin())?a.filter(function(m){ret
 function draftSync(){if(dbRaw.montaze)dbData.montaze=draftF('montaze',dbRaw.montaze)}
 function render(){
   draftSync();
+  try{if(pomTab==='navody'&&$('pomockySection')&&$('pomockySection').style.display==='block')pomRender()}catch(e){}
   COLS.forEach(function(c){
     var v=V[c];if(!v)return;var el=$(v[0]);if(!el)return;
     var arr=dbData[c].slice(),empty=v[1];
@@ -2443,6 +2444,172 @@ function navCheck(){
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')setTimeout(navCheck,500)});
 window.addEventListener('pageshow',function(){setTimeout(navCheck,800)});
 
+/* ===== Pomôcky (v.229): chybové kódy, káble, návody ===== */
+var POM_KODY=[
+['A0','Aktivované ochranné zariadenie','Klimatizácia sa sama vypla, aby sa predišlo poškodeniu (napr. prehriatie alebo nesprávne zapojenie). Zavolajte servis, môže ísť o elektrický problém.'],
+['A1','Porucha riadiacej dosky vnútornej jednotky','Elektronika, ktorá riadi vnútornú jednotku, prestala fungovať správne. Potrebný je zásah technika.'],
+['A3','Problém s odtokom kondenzátu','Voda z klimatizácie neodteká – môže byť upchatá hadička, alebo nefunguje čerpadielko. Skontrolujte, či voda kvapká von.'],
+['A4','Ochrana proti zamrznutiu','Klimatizácia zistila, že je voda alebo výmenník príliš studený. Môže byť málo vody v systéme alebo zlý snímač teploty.'],
+['A5','Vysoký tlak pri kúrení / zamrznutie pri chladení','Filter alebo výmenník sú pravdepodobne špinavé. Pomôže ich vyčistenie. Ak chyba pretrváva, treba servis.'],
+['A6','Porucha ventilátora vnútornej jednotky','Ventilátor sa netočí – môže byť zablokovaný, poškodený alebo má zlý kontakt. Skontrolujte, či niečo nebráni otáčaniu.'],
+['A7','Porucha lamiel (nastavenie smeru vzduchu)','Lamely, ktoré smerujú prúd vzduchu, sa nehýbu. Motorček alebo prevody môžu byť zaseknuté.'],
+['A8','Problém s napájaním','Klimatizácia má problém s elektrickým prívodom – výpadok napätia alebo zlý kontakt. Skontrolujte, či je zapojená do siete.'],
+['A9','Porucha expanzného ventilu','Ventil, ktorý reguluje prietok chladiva, nefunguje správne. Vyžaduje servisný zásah.'],
+['C4/C5','Chyba teplotného snímača','Klimatizácia „nevidí“ správnu teplotu potrubia – snímač môže byť poškodený. Servis vymení čidlo.'],
+['C9/CA','Chyba snímača vzduchu','Klimatizácia nesprávne meria teplotu vzduchu – môže byť prachom zanesený snímač. Pomáha vyčistenie filtrov.'],
+['E1','Porucha elektroniky vonkajšej jednotky','Vonkajšia časť klimatizácie nekomunikuje alebo má poškodenú elektroniku. Potrebný je servis.'],
+['E3','Vysoký tlak chladiva','Klimatizácia je pravdepodobne preplnená chladivom, alebo je výmenník špinavý. Skúste vyčistiť vonkajší výmenník.'],
+['E4','Nízky tlak chladiva','Zrejme uniká chladivo alebo je problém so snímačom. Vyžaduje servis.'],
+['E5','Prehriatie alebo zablokovanie kompresora','Kompresor sa prehrial – môže byť problém s prúdením vzduchu, chladivom alebo motorom. Servisná oprava.'],
+['E6/E7','Porucha ventilátora vonkajšej jednotky','Ventilátor sa netočí (napr. niečo v ňom uviazlo). Skontrolujte, či nie je blokovaný. Ak nie, treba servis.'],
+['F3','Porucha snímača teploty výfuku','Klimatizácia nevie odčítať teplotu výfukového potrubia – problém so snímačom.'],
+['F6','Príliš veľa chladiva / vysoký tlak','Klimatizácia má priveľa chladiva alebo nefunguje snímač. Nechajte to overiť technikom.'],
+['H3/H4','Problém s tlakovými spínačmi','Meranie tlaku v systéme je mimo normy – často únik chladiva alebo upchaté potrubie.'],
+['H5','Prehriatie kompresora','Kompresor sa prehrial – môže ísť o preťaženie alebo zlý kontakt.'],
+['H7/H9','Chyba ventilátora alebo snímača teploty vonku','Ventilátor vonkajšej jednotky nefunguje, alebo snímač zle meria teplotu vonkajšieho vzduchu.'],
+['L1/L4/L5','Chyba invertora (napájania kompresora)','Klimatizácia hlási problém v napájacom obvode – môže ísť o prehriatie, skrat alebo preťaženie.'],
+['L8/L9','Chyba pri štarte kompresora','Kompresor sa nespustil, pravdepodobne kvôli rozdielu tlakov alebo zablokovaniu.'],
+['P1','Nerovnováha napätia','Niektorá fáza má iné napätie – zvyčajne problém s elektrickým prívodom.'],
+['U0','Nedostatok chladiva','Klimatizácia má málo chladiva – môže ísť o únik. Servis musí doplniť chladivo.'],
+['U1','Obrátené alebo chýbajúce fázy napájania','Nesprávne zapojené napájanie – zvyčajne po zásahu do elektriky.'],
+['U2','Krátky výpadok napájania','Klimatizácia sa reštartuje kvôli kolísaniu napätia – často len dočasný problém.'],
+['U4','Chyba komunikácie medzi vnútornou a vonkajšou jednotkou','Prepojovací kábel je odpojený, nesprávne zapojený alebo je vypnutá vonkajšia jednotka.'],
+['U5','Chyba komunikácie s diaľkovým ovládačom','Ovládač „nevidí“ jednotku – skontrolujte kábel alebo batérie.'],
+['U7','Chyba komunikácie medzi vonkajšími jednotkami','Pri viacerých vonkajších jednotkách (napr. vo väčších systémoch) neprebieha komunikácia správne.']
+];
+var POM_KAB={"CYKY":[["2 × 1,5",2,1.5,null,20,"10,0"],["3 × 1,5",3,1.5,null,17,"10,5"],["4 × 1,5",4,1.5,null,18,"11,5"],["5 × 1,5",5,1.5,null,18,"12,0"],["7 × 1,5",7,1.5,13,19,"13,6"],["12 × 1,5",12,1.5,12,16,"18,1"],["19 × 1,5",19,1.5,9,14,"20,8"],["24 × 1,5",24,1.5,9,14,"24,6"],["2 × 2,5",2,2.5,null,27,"11,0"],["3 × 2,5",3,2.5,null,24,"12,0"],["4 × 2,5",4,2.5,null,25,"13,5"],["5 × 2,5",5,2.5,null,25,"14,0"],["7 × 2,5",7,2.5,18,25,"15,8"],["12 × 2,5",12,2.5,16,21,"20,6"],["19 × 2,5",19,2.5,13,18,"24,1"],["24 × 2,5",24,2.5,11,18,"28,2"],["2 × 4",2,4.0,null,35,"12,9"],["3 × 4",3,4.0,null,31,"13,6"],["4 × 4",4,4.0,null,33,"15,0"],["5 × 4",5,4.0,null,33,"16,0"],["7 × 4",7,4.0,30,34,"18,4"],["2 × 6",2,6.0,null,46,"14,2"],["3 × 6",3,6.0,null,46,"15,6"],["4 × 6",4,6.0,null,41,"16,5"],["5 × 6",5,6.0,null,41,"16,1"],["4 × 10",4,10.0,null,60,"18,5"],["5 × 10",5,10.0,null,60,"18,8"],["4 × 16",4,16.0,null,80,"22,0"],["5 × 16",5,16.0,null,80,"22,1"],["4 × 25",4,25.0,102,134,"26,1"],["5 × 25",5,25.0,102,134,"28,1"],["3 × 35 + 25",3,35.0,125,161,"28,1"],["5 × 35",5,35.0,125,161,"31,6"],["3 × 50 + 35",3,50.0,155,191,"30,8"],["5 × 50",5,50.0,155,191,"33,9"],["3 × 70 + 50",3,70.0,195,236,"32,9"],["3 × 95 + 50",3,95.0,240,280,"37,9"],["3 × 120 + 50",3,120.0,280,317,"41,1"],["3 × 150 + 70",3,150.0,320,359,"45,1"],["3 × 185 + 95",3,185.0,360,401,"49,9"],["3 × 240 + 120",3,240.0,425,464,"55,8"]],"AYKY":[["4 × 10",4,10.0,null,47,"18,5"],["4 × 16",4,16.0,null,64,"22,0"],["4 × 25",4,25.0,78,103,"25,9"],["5 × 25",5,25.0,78,103,"26,0"],["4 × 35",4,35.0,96,125,"28,3"],["5 × 35",5,35.0,96,125,"28,9"],["4 × 50",4,50.0,117,147,"32,4"],["4 × 70",4,70.0,150,183,"36,2"],["3 × 95 + 70",3,95.0,182,216,"38,1"],["3 × 120 + 70",3,120.0,212,245,"40,9"],["3 × 150 + 70",3,150.0,245,278,"44,0"],["3 × 185 + 95",3,185.0,280,313,"49,1"],["3 × 240 + 120",3,240.0,330,359,"53,1"]],"CY":[["1 × 0,75",1,0.75,null,15,"2,6"],["1 × 1",1,1.0,null,18,"2,8"],["1 × 1,5",1,1.5,null,23,"3,3"],["1 × 2,5",1,2.5,null,30,"3,9"],["1 × 4",1,4.0,null,41,"4,4"],["1 × 6",1,6.0,null,53,"4,9"],["1 × 10",1,10.0,null,73,"6,4"]]};
+var POM_GD='https://drive.google.com/file/d/';
+var POM_NAV=[
+['daikin','Altherma 3 (ERGA, EHVH, EHVX) – referenčná príručka pre inštalatéra (SK)','1pdm1_wokxJphmKeyDCHF8D6ozc-RNteO'],
+['daikin','Altherma ERRA 08–12 – inštalačný manuál (SK)','1g7aqkYRsLt83Lckh19kODudjdspQ9pup'],
+['daikin','Altherma EHVH/EHVX D (2019) – inštalačný manuál','1-X7YuUubhAIWwk_w1Pvne9BsYmTHczpP'],
+['daikin','Altherma LT‑E – servisný manuál (EN)','1WJzeTchLC1owpVf8jpmTYBL0G9iHKGQQ'],
+['daikin','EBBH – doplnok pre voliteľné príslušenstvo','1VTWx42wv7VG_W26lRV_RS8MTQqLDT35L'],
+['daikin','Wi‑Fi modul BRP069B41–45 – inštalačný manuál (SK)','1mB1WgOZADjOcrnsv5NmdB2Z85tUV2vEc'],
+['daikin','Stavebná pripravenosť EPRA 8–18','1tcIQz6yhNsmAw4DAEIaMza00-DQs9rdv'],
+['daikin','Servis Daikin','1AUmwQJiPWe1CvcQ6vKc43KWQLW_Boibh'],
+['daikin','PDF‑C‑150','1ceuOFXYT_S8pvjIuyo0VJGxmGudDwByk'],
+['samsung','EHS – inštalácia (2023, CZ)','1S4vaKxYgckDmAA0Coz6EEq5-3K1-LULq'],
+['samsung','DVM S ECO HR – inštalačný manuál (CZ)','1x4NzrpakoszwazVxUV1kZacuS7P3Nqbt'],
+['samsung','MIM‑B19N – inštalačný manuál (CZ)','1wXzA-Geh1PStdZ4UUTawo3RGpJz5Ti6F'],
+['lg','LG Therma V monoblok – inštalačný manuál 2021–2022','19lfEJ2jNMEVQS5Wgch5FxO56FSLcBwQz'],
+['hisense','Hisense tepelné čerpadlá 2024 (CZ)','1qXDYb2sSPqrw1qRGNxjex915nfUQhNkQ'],
+['hisense','Hisense katalóg HVAC 2024 (CZ)','1o_fjXQKBHYFut1UbHJqclqYzC9AP8Euu'],
+['tlaciva','Protokol o inštalácii a uvedení zariadenia do prevádzky','1BwE24b5R4BcGkjelETq4uAIKk11yMbdV'],
+['tlaciva','Protokol o uvedení do prevádzky Daikin','1zav0gle__PHBWcvJlFRjKR_zssQAsKTV'],
+['tlaciva','Záznam z obhliadky (prázdny)','1QF7dYA9wXr7-_sLlM-Ny8ysYWH827DhL'],
+['tlaciva','Prehlásenie o odpade (Word)','1G87eS5fPeHUs70VcByJMO6pao9V0GF3V'],
+['tlaciva','Prúdové zaťaženie káblov CYKY/AYKY/CY (originál PDF)','1hLqlCY4gdGTX7Jc-yDrUdf4Ltc1A8-ZW'],
+['skolenia','Školenie Daikin 21.2.2025 – 01 MyDaikin','1uGOQR6oBBtpyYa7MUHdCdXmzx1Yptetk'],
+['skolenia','Školenie Daikin 21.2.2025 – 02 princíp a portfólio','1wVllSRyGEUq3wTI5ZRaX5Y2ocZ1o9z6Q'],
+['skolenia','Školenie Daikin 21.2.2025 – 03 inštalácia a pripojenie','1hysPN0eRn4LaJ-ayZI_xnrVbEIzaUBQl'],
+['skolenia','Školenie Daikin 21.2.2025 – 04 nastavenia','1a2pncohqOpWA1uOgXwV1j8rc-vxAKFaP'],
+['skolenia','Daikin heating – A1 produktové portfólio','1s-TeuY_8lYtHCUI6aSwuUbAMKE1qnekw'],
+['skolenia','Daikin heating – A2 dokumentácia a Biznis portál','1cqzwKN5nHeBYPWDQAV1INylgTBYnlbgP'],
+['skolenia','Daikin heating – A3 hydraulické pripojenia','1qDSYy3Rhu_vvxu_64jcrn5XTCXaLwSp6'],
+['skolenia','Daikin heating – A4 elektroinštalácia','1HHQErFIumCWti2P6ZebeHR5-90OZqLE8'],
+['skolenia','Daikin heating – B2 konfigurácia parametrov','152J13G9hS6Y7o7JmKaJvlN4w9aMFy4bX']
+];
+var POM_ZN=[['all','Všetko'],['daikin','Daikin'],['samsung','Samsung'],['lg','LG'],['hisense','Hisense'],['ine','Iné'],['tlaciva','Tlačivá'],['skolenia','Školenia']];
+var pomTab='kody',pomZn='all';
+function pomDoc(){return dbData.nastavenia.filter(function(x){return x.id==='pomocky'})[0]||{}}
+function pomAll(){
+  var a=POM_NAV.map(function(x){return {zn:x[0],nazov:x[1],url:POM_GD+x[2]+'/view'}});
+  (pomDoc().odkazy||[]).forEach(function(x){a.push({zn:x.zn||'ine',nazov:x.nazov,url:x.url,id:x.id,vlastny:1})});
+  return a;
+}
+function pomZnFor(t){
+  var s=norm(t||''),o=[];
+  [['daikin',/daikin|altherma|erga|erra|ehvh|ehvx|ebbh|epra|ftx|rxm|perfera|emura|sensira|comfora/],['samsung',/samsung|ehs\b|wind ?free|dvm/],['lg',/\blg\b|therma ?v|artcool/],['hisense',/hisense/]].forEach(function(x){if(x[1].test(s))o.push(x[0])});
+  return o;
+}
+function openPomocky(tab,zn){
+  if(tab)pomTab=tab;if(zn)pomZn=zn;
+  closeEvent();
+  openSection('pomockySection','Pomôcky',isAdmin()?'more':'');
+  pomRender();
+}
+function pomSet(t){pomTab=t;pomRender()}
+function pomZnSet(z){pomZn=z;pomRender()}
+function pomKodMatch(q){
+  var toks=String(q||'').toUpperCase().match(/\b[A-Z][0-9A-Z]\b/g)||[],out=[];
+  POM_KODY.forEach(function(k){var cs=k[0].split('/');if(cs.some(function(c){return toks.indexOf(c)>-1}))out.push(k)});
+  return out;
+}
+function pomKodHtml(k){
+  return '<div class="cl-row" style="cursor:default;align-items:flex-start"><i class="cl-av" style="background:#dc2626;font-style:normal;font-size:.8rem;min-width:44px;width:auto;padding:0 6px;border-radius:10px">'+esc(k[0])+'</i><div class="cl-tx" style="white-space:normal"><b style="white-space:normal">'+esc(k[1])+'</b><span style="white-space:normal">'+esc(k[2])+'</span></div></div>';
+}
+function pomRender(){
+  var seg=$('pomSeg'),box=$('pomBody');if(!seg||!box)return;
+  seg.innerHTML=[['kody','⚠️ Chybové kódy'],['kable','🔌 Káble'],['navody','📘 Návody']].map(function(x){return '<button class="'+(pomTab===x[0]?'on':'')+'" onclick="pomSet(\''+x[0]+'\')">'+x[1]+'</button>'}).join('');
+  if(pomTab==='kody'){
+    box.innerHTML='<input type="search" id="pomKodQ" placeholder="🔍 Kód alebo slovo (napr. U4, ventilátor)" oninput="pomKodList()" autocomplete="off">'+
+      '<details style="margin:6px 0 10px"><summary style="font-weight:600;cursor:pointer;padding:6px 2px">Ako zistiť kód na ovládači Daikin</summary><ol style="margin:6px 0 0 18px;padding:0;font-size:.9rem;line-height:1.45">'+
+      '<li>Otvor spodnú časť ovládača s pokročilými funkciami.</li><li>Podrž <b>Cancel (Zrušiť)</b> asi 5 s, kým sa na displeji neobjaví „00“.</li><li>Opakovaným stláčaním <b>Cancel</b> prechádzaš kódmi.</li><li>Pri <b>dvojitom pípnutí</b> je na displeji aktuálny kód chyby.</li><li>Na návrat do bežného režimu znova podrž <b>Cancel</b>.</li></ol></details>'+
+      '<div style="font-size:.8rem;color:#64748b;margin:0 2px 6px">Chybové kódy Daikin – klimatizácie (z Disku: Pomôcky).</div><div id="pomKodList" style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08)"></div>';
+    pomKodList();
+  }else if(pomTab==='kable'){
+    box.innerHTML='<div class="form-grid"><label style="font-size:.85rem;color:#8e8e93">Potrebný prúd (A)<input type="number" id="pomA" inputmode="decimal" placeholder="napr. 25" oninput="pomKabList()"></label>'+
+      '<label style="font-size:.85rem;color:#8e8e93">Kábel<select id="pomTyp" onchange="pomKabList()"><option>CYKY</option><option>AYKY</option><option value="CY">CY (vodič)</option></select></label>'+
+      '<label style="font-size:.85rem;color:#8e8e93">Uloženie<select id="pomUl" onchange="pomKabList()"><option value="3">vo vzduchu</option><option value="4" selected>v zemi</option></select></label>'+
+      '<label style="font-size:.85rem;color:#8e8e93">Počet žíl<select id="pomZil" onchange="pomKabList()"><option value="">všetky</option><option>2</option><option>3</option><option>4</option><option>5</option><option>7</option></select></label></div>'+
+      '<div id="pomKabList"></div><div style="font-size:.8rem;color:#64748b;margin:8px 2px">Hodnoty sú prepísané z tabuľky „Prúdové zaťaženie káblov CYKY/AYKY/CY“ na Disku (– = hodnota v tabuľke nie je). Sú orientačné: rozhoduje spôsob uloženia, istič, dĺžka a úbytok napätia. <a href="'+POM_GD+'1hLqlCY4gdGTX7Jc-yDrUdf4Ltc1A8-ZW/view" target="_blank" rel="noopener">Otvoriť originál</a></div>';
+    pomKabList();
+  }else{
+    var all=pomAll(),L=all.filter(function(x){return pomZn==='all'||x.zn===pomZn});
+    var used={};all.forEach(function(x){used[x.zn]=1});
+    box.innerHTML='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px">'+POM_ZN.filter(function(z){return z[0]==='all'||used[z[0]]}).map(function(z){return '<button style="width:auto;margin:0;padding:6px 12px;border-radius:16px;font-size:.85rem;'+(pomZn===z[0]?'background:#0d9488;color:#fff':'background:rgba(118,118,128,.14);color:inherit')+'" onclick="pomZnSet(\''+z[0]+'\')">'+z[1]+'</button>'}).join('')+'</div>'+
+      (isAdmin()?'<button class="action-btn" onclick="pomAdd()">➕ Pridať odkaz na návod</button><div style="font-size:.8rem;color:#64748b;margin:4px 2px 10px">Súbory sú na Google Disku. Technik ich otvorí, len ak je súbor alebo priečinok zdieľaný (Disk → Zdieľať → Ktokoľvek s odkazom), inak Disk vypýta prístup.</div>':'')+
+      '<div style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08)">'+(L.length?L.map(function(x){
+        var ic={daikin:'🔵',samsung:'🟦',lg:'🔴',hisense:'🟢',tlaciva:'📝',skolenia:'🎓',ine:'📄'}[x.zn]||'📄';
+        return '<div class="cl-row" onclick="window.open(\''+esc(x.url)+'\',\'_blank\',\'noopener\')"><i class="cl-av" style="background:#e2e8f0;font-style:normal">'+ic+'</i><div class="cl-tx" style="white-space:normal"><b style="white-space:normal">'+esc(x.nazov)+'</b><span>'+esc((POM_ZN.filter(function(z){return z[0]===x.zn})[0]||['','Iné'])[1])+(x.vlastny?' · pridané':'')+'</span></div>'+
+          (x.vlastny&&isAdmin()?'<button onclick="event.stopPropagation();pomDel(\''+esc(x.id)+'\')" style="width:auto;margin:0 6px;padding:6px 10px;background:#fee2e2;color:#b91c1c;border-radius:10px">✕</button>':'<span style="color:#94a3b8;padding:0 8px">›</span>')+'</div>'}).join(''):'<div style="padding:14px;color:#64748b">Pre túto značku zatiaľ nie je žiadny návod.</div>')+'</div>';
+  }
+}
+function pomKodList(){
+  var el=$('pomKodList');if(!el)return;var q=$('pomKodQ')?$('pomKodQ').value:'';
+  var nq=norm(q).trim(),hit=pomKodMatch(q);
+  var L=nq?(hit.length?hit:POM_KODY.filter(function(k){return norm(k.join(' ')).indexOf(nq)>-1})):POM_KODY;
+  el.innerHTML=L.length?L.map(pomKodHtml).join(''):'<div style="padding:14px;color:#64748b">Nič sa nenašlo.</div>';
+}
+function pomKabList(){
+  var el=$('pomKabList');if(!el)return;
+  var typ=$('pomTyp').value,ci=typ==='CY'?4:+$('pomUl').value,zil=$('pomZil').value,a=parseFloat(($('pomA').value||'').replace(',','.'));
+  $('pomUl').disabled=typ==='CY';$('pomZil').disabled=typ==='CY';
+  var rows=POM_KAB[typ].filter(function(r){return typ==='CY'||!zil||String(r[1])===zil});
+  var ok=a>0?rows.filter(function(r){return r[ci]!=null&&r[ci]>=a}).sort(function(x,y){return x[2]-y[2]||x[ci]-y[ci]}):[];
+  var best=ok[0];
+  var head=a>0?(best?'<div class="modal-row" style="background:#ecfdf5;border-left:4px solid #16a34a;padding:10px 12px;border-radius:8px;margin:8px 0"><b>Najmenší prierez z tabuľky pre '+esc(String(a))+' A:</b> '+typ+' '+esc(best[0])+' ('+best[ci]+' A'+(typ==='CY'?'':', '+(ci===3?'vo vzduchu':'v zemi'))+')</div>':'<div class="modal-row" style="background:#fef2f2;border-left:4px solid #dc2626;padding:10px 12px;border-radius:8px;margin:8px 0">Žiadny kábel z tabuľky nevyhovuje.</div>'):'';
+  var th='<tr style="text-align:left"><th style="padding:6px">Kábel</th>'+(typ==='CY'?'<th style="padding:6px">Zaťažiteľnosť A</th>':'<th style="padding:6px">Vzduch A</th><th style="padding:6px">Zem A</th>')+'<th style="padding:6px">Ø mm</th></tr>';
+  var tr=rows.map(function(r){var g=a>0&&r[ci]!=null&&r[ci]>=a,b=best&&r===best;
+    return '<tr style="border-top:1px solid rgba(0,0,0,.06);'+(b?'background:#bbf7d0;font-weight:700':(g?'background:#f0fdf4':(a>0?'color:#94a3b8':'')))+'"><td style="padding:6px">'+esc(r[0])+'</td>'+(typ==='CY'?'<td style="padding:6px">'+(r[4]==null?'–':r[4])+'</td>':'<td style="padding:6px">'+(r[3]==null?'–':r[3])+'</td><td style="padding:6px">'+(r[4]==null?'–':r[4])+'</td>')+'<td style="padding:6px">'+esc(r[5])+'</td></tr>'}).join('');
+  el.innerHTML=head+'<div style="background:#fff;border-radius:16px;overflow:auto;box-shadow:0 1px 4px rgba(0,0,0,.08)"><table style="width:100%;border-collapse:collapse;font-size:.9rem">'+th+tr+'</table></div>';
+}
+function pomAdd(){
+  $('eventModalBody').innerHTML='<h3>➕ Odkaz na návod</h3>'+
+    '<input type="text" id="pomNNazov" placeholder="Názov (napr. Daikin Perfera – manuál)">'+
+    '<select id="pomNZn">'+POM_ZN.filter(function(z){return z[0]!=='all'}).map(function(z){return '<option value="'+z[0]+'">'+z[1]+'</option>'}).join('')+'</select>'+
+    '<input type="url" id="pomNUrl" placeholder="Odkaz (z Disku: Zdieľať → Kopírovať odkaz)" autocapitalize="off">'+
+    '<div class="modal-actions"><button class="btn-edit" style="background:#16a34a" onclick="pomSave()">💾 Uložiť</button><button class="btn-delete" style="background:#64748b;color:#fff" onclick="closeEvent()">Zrušiť</button></div>';
+  $('eventModal').style.display='flex';
+}
+function pomSave(){
+  var n=$('pomNNazov').value.trim(),u=$('pomNUrl').value.trim(),z=$('pomNZn').value;
+  if(!n||!/^https?:\/\//i.test(u)){toast('Vyplň názov a odkaz začínajúci https://');return}
+  var L=(pomDoc().odkazy||[]).slice();L.push({id:'p'+Date.now(),zn:z,nazov:n,url:u});
+  col('nastavenia').doc('pomocky').set({odkazy:L},{merge:true}).then(function(){toast('Odkaz pridaný')}).catch(function(){toast('Uloženie zlyhalo!')});
+  logAct('pridal návod','nastavenia',n);closeEvent();pomZn=z;
+}
+function pomDel(id){
+  if(!confirm('Odstrániť tento odkaz z Pomôcok? (Súbor na Disku ostane.)'))return;
+  var L=(pomDoc().odkazy||[]).filter(function(x){return x.id!==id});
+  col('nastavenia').doc('pomocky').set({odkazy:L},{merge:true}).catch(function(){toast('Mazanie zlyhalo!')});
+}
+function pomKodHint(){
+  var el=$('hvKodHint');if(!el)return;var m=pomKodMatch($('hvKod').value);
+  el.innerHTML=m.length?m.map(function(k){return '<div style="background:#fef2f2;border-left:4px solid #dc2626;border-radius:8px;padding:8px 10px;margin:4px 0;font-size:.88rem"><b>'+esc(k[0])+' – '+esc(k[1])+'</b><br>'+esc(k[2])+'<div style="color:#64748b;font-size:.78rem;margin-top:2px">Daikin klimatizácia (Pomôcky)</div></div>'}).join(''):'';
+}
+
 /* ===== Telefonáty od zákazníkov (v.173) ===== */
 var hvFilter='all',dRec=null;
 function hvWhen(h){var d=new Date(h.ts||Date.now());return fmtD(ymd(d))+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
@@ -2475,13 +2642,13 @@ function hovorForm(id,cid){
     '<div style="font-weight:700;margin:8px 0 2px">Kto volal</div><select id="hvClient"><option value="">-- Nie je v klientoch / neznámy --</option>'+dbData.clients.slice().sort(function(a,b){return nm(a).localeCompare(nm(b))}).map(function(x){return '<option value="'+esc(x.id)+'">'+esc(nm(x))+(x.obec?' – '+esc(x.obec):'')+'</option>'}).join('')+'</select>'+
     '<input type="text" id="hvName" placeholder="Meno volajúceho (ak nie je v klientoch)" value="'+esc(h.clientId?'':(h.clientName||''))+'">'+
     '<input type="tel" id="hvTel" placeholder="Telefón" value="'+esc(h.telefon||'')+'">'+
-    '<strong>Kód / text chyby</strong><input type="text" id="hvKod" placeholder="napr. E4, F3, bliká červená" value="'+esc(h.kod||'')+'">'+
+    '<strong>Kód / text chyby</strong><input type="text" id="hvKod" placeholder="napr. E4, F3, bliká červená" value="'+esc(h.kod||'')+'" oninput="pomKodHint()"><div id="hvKodHint"></div>'+
     dictRow('hvPopis','Ako sa chyba prejavovala','Čo sa dialo, kedy to začalo…',3)+
     dictRow('hvUrobil','Čo zákazník urobil','Reštart, vypnutie, nič…',2)+
     dictRow('hvRies','Čo sme poradili / vyriešili','Nepovinné',2)+
     '<label style="display:flex;align-items:center;gap:10px;margin:10px 0"><input type="checkbox" id="hvUrg" style="width:auto"'+(h.urgent?' checked':'')+'> 🔥 Urgentné</label>'+
     '<div class="modal-actions"><button class="btn-edit" style="background:#16a34a" onclick="hovorSave(\''+esc(id||'')+'\')">💾 Uložiť</button><button class="btn-delete" style="background:#64748b;color:#fff" onclick="closeEvent()">Zrušiť</button></div>';
-  $('hvPopis').value=h.popis||'';$('hvUrobil').value=h.urobil||'';$('hvRies').value=h.riesenie||'';
+  $('hvPopis').value=h.popis||'';$('hvUrobil').value=h.urobil||'';$('hvRies').value=h.riesenie||'';pomKodHint();
   $('hvClient').value=h.clientId||'';cpInit('hvClient');
   $('hvClient').addEventListener('change',function(){var c=findById('clients',this.value);if(c&&!$('hvTel').value)$('hvTel').value=c.telefon||''});
   $('eventModal').style.display='flex';
@@ -2499,7 +2666,7 @@ function hovorShow(id){
   var row=function(l,v){return v?'<div class="modal-row"><strong>'+l+':</strong> '+esc(v)+'</div>':''};
   $('eventModalBody').innerHTML='<h3>📞 '+esc(hvName(h))+(h.urgent&&!ok?' 🔥':'')+'</h3>'+
     '<div class="modal-row" style="color:#64748b">'+esc(hvWhen(h))+(h.byName?' · zapísal '+esc(h.byName):'')+' · '+(ok?'✅ vybavené':'⏳ nevybavené')+'</div>'+
-    (tel?'<div class="modal-row"><strong>Telefón:</strong> '+telA(tel)+'</div>':'')+row('Kód / text chyby',h.kod)+row('Ako sa prejavovala',h.popis)+row('Čo zákazník urobil',h.urobil)+row('Čo sme poradili',h.riesenie)+
+    (tel?'<div class="modal-row"><strong>Telefón:</strong> '+telA(tel)+'</div>':'')+row('Kód / text chyby',h.kod)+pomKodMatch(h.kod).map(function(k){return '<div class="modal-row" style="background:#fef2f2;border-left:4px solid #dc2626;border-radius:8px;padding:8px 10px"><b>'+esc(k[0])+' – '+esc(k[1])+'</b> (Daikin klíma)<br>'+esc(k[2])+'</div>'}).join('')+row('Ako sa prejavovala',h.popis)+row('Čo zákazník urobil',h.urobil)+row('Čo sme poradili',h.riesenie)+
     '<div class="modal-actions" style="flex-wrap:wrap">'+(tel?'<a class="btn-edit" style="background:#16a34a;text-decoration:none" href="tel:'+esc(tel)+'">📞 Zavolať späť</a>':'')+
     '<button class="btn-edit" style="background:'+(ok?'#64748b':'#0d9488')+'" onclick="hovorDone(\''+esc(id)+'\')">'+(ok?'↩️ Znova otvoriť':'✅ Vybavené')+'</button>'+
     (c?'<button class="btn-edit" style="background:#ca8a04" onclick="hovorRepair(\''+esc(id)+'\')">🛠 Vytvoriť opravu</button><button class="btn-edit" style="background:#2563eb" onclick="clientCard(\''+esc(c.id)+'\')">📇 Karta klienta</button>':'')+
@@ -3449,6 +3616,7 @@ function qkGo(w){
   else if(w==='lm'||w==='lo'||w==='wait'){fabGo(w)}
   else if(w==='msg'){goTab('msg')}
   else if(w==='vol')openSection('volnoSection','Voľno','');
+  else if(w==='pom')openPomocky();
 }
 function fabToggle(){$('qkSheet').style.display='none';var s=$('fabSheet');s.style.display=s.style.display==='flex'?'none':'flex';
   var a=$('fabNewJob');if(a)a.style.display=isAdmin()?'':'none'}
@@ -3828,6 +3996,7 @@ function showLeave(id){
   $('eventModal').style.display='flex';
 }
 var HELP=[
+['📚 Pomôcky',0,'<b>Nástroje → 📚 Pomôcky</b> (správca aj vo <b>Viac</b>, technik aj dlaždica na úvode). Tri časti: <b>⚠️ Chybové kódy</b> Daikin klimatizácií s vyhľadávaním a postupom, ako kód zistiť na ovládači; <b>🔌 Káble</b> – tabuľka CYKY/AYKY/CY: zadaj prúd a uvidíš najmenší prierez z tabuľky; <b>📘 Návody</b> – manuály Daikin, Samsung, LG, Hisense, tlačivá a školenia z Google Disku. V detaile montáže je tlačidlo <b>📘 Návody</b> podľa značky zariadenia. Keď v chybovom hlásení napíšeš kód (napr. U4), hneď sa ukáže, čo znamená.'],
 ['🔤 Zoradenie klientov',0,'V zozname <b>Klienti</b> je pod hľadaním prepínač <b>🔤 Abecedne</b> / <b>🆕 Najnovšie</b>. Najnovšie ukáže hore naposledy pridaných klientov (u starších klientov sa použije dátum ich poslednej zákazky alebo obhliadky). Voľba sa zapamätá.'],
 ['✍️ Podpisy po jednom',0,'Krok <b>Podpisy</b> ide za sebou. Najprv sa podpíše <b>technik</b> do veľkého poľa a ťukne <b>✔ Uložiť</b>. Potom sa zobrazí nové pole pre <b>zákazníka</b>, ten sa podpíše a znova <b>✔ Uložiť</b> – apka prejde na ďalší krok. <b>🧹 Vymazať podpis</b> zmaže pole a môžeš podpísať znova. Tlačidlom <b>‹ Podpis technika znova</b> sa vrátiš k podpisu technika.'],
 ['🧭 Nové usporiadanie apky',0,'Apka má nové rozloženie: dole <b>Dnes · Zákazky · + · Klienti · Tím</b> (technik namiesto Tímu vidí Správy). <b>Zákazky</b> majú prepínače Montáže/Servisy/Obhliadky a Aktívne/Čakajú/Hotové. Hore vpravo je <b>🧰</b> (nástroje) a <b>⚙️</b> (Viac, nastavenia). Dnes ukazuje len dnešné a zajtrajšie zákazky. Ak by ti niečo chýbalo, v <b>Nastavenia → Usporiadanie</b> sa dá prepnúť späť na pôvodné.'],
@@ -4461,6 +4630,7 @@ function showEvent(type,id,view){
       '<div style="margin-top:10px"><button class="action-btn" style="background:#0d9488" onclick="showJob('+oq+')">📋 Otvoriť zákazku</button>'+
       bt('📸','Fotky',"showEvent('montaze',"+oq+",'foto')",'#2563eb')+
       (c?bt('📇','Karta klienta',"clientCard('"+esc(c.id)+"')",'#7c3aed'):'')+
+      (function(){var z=pomZnFor([o.title,o.zariadenie,JSON.stringify(devicesOf(o))].join(' '));return z.length?bt('📘','Návody ('+z.map(function(x){return (POM_ZN.filter(function(y){return y[0]===x})[0]||['',x])[1]}).join(', ')+')',"openPomocky('navody','"+z[0]+"')",'#0369a1'):''})()+
       bt('✏️','Úpravy, tím, protokol',"showEvent('montaze',"+oq+",'edit')",'#475569')+'</div>'+
       '<div class="modal-actions">'+(lastDay?'<button class="btn-delete" style="background:#0d9488" onclick="openDay(\''+lastDay+'\')">⬅ Späť na deň</button>':'')+'<button class="btn-delete" style="background:#64748b" onclick="closeEvent()">Zavrieť</button></div>'}
   }
@@ -5185,7 +5355,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-08.228';
+var APP_VERSION='2026-12-09.229';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -6510,6 +6680,7 @@ function auAlertShow(){
   <button class="admin-only" onclick="qkGo('cl')">👥 Klienti</button>
   <button class="admin-only" onclick="qkGo('sr')">🔎 Hľadať</button>
   <button onclick="qkGo('map')">📍 Mapa klientov</button>
+  <button onclick="qkGo('pom')">📚 Pomôcky</button>
   <button onclick="qkGo('vol')">🏖 Voľno</button>
   <button onclick="qkGo('msg')">💬 Nová správa</button>
 </div></div>
@@ -6553,6 +6724,7 @@ function auAlertShow(){
     <div class="menu-card" onclick="openSection('routeSection','Trasa dňa')"><span class="qi">🗺</span>Trasa dňa</div>
     <div class="menu-card admin-only" onclick="openSearch()"><span class="qi">🔎</span>Hľadať</div>
     <div class="menu-card" onclick="openMapa()"><span class="qi">📍</span>Mapa klientov</div>
+    <div class="menu-card" onclick="openPomocky()"><span class="qi">📚</span>Pomôcky</div>
     <div class="menu-card admin-only" onclick="exportData()"><span class="qi">💾</span>Záloha</div>
   </div>
   <div id="workMenu" class="menu-grid" style="display:none">
@@ -6574,6 +6746,7 @@ function auAlertShow(){
     <div class="menu-h admin-only">Klienti</div>
     <div class="menu-card admin-only" onclick="openSection('clientsSection','Klienti','more')">👥 Klienti</div>
     <div class="menu-card admin-only" onclick="openSection('autaSection','Autá','more')">🚗 Firemné autá</div>
+    <div class="menu-card admin-only" onclick="openPomocky()">📚 Pomôcky (kódy, káble, návody)</div>
     <div class="menu-card admin-only" onclick="openSection('bigSection','Veľkí klienti','more')">🏢 Veľkí klienti</div>
     <div class="menu-h">Tím</div>
     <div class="menu-card" id="volnoTile" onclick="openSection('volnoSection','Voľno','more')">🏖 Voľno</div>
@@ -6688,6 +6861,12 @@ function auAlertShow(){
     <input type="search" id="hovorySearch" placeholder="🔍 Hľadať (meno, telefón, kód chyby, popis…)" oninput="render()" autocomplete="off" style="margin-top:8px">
     <div id="hvSeg" class="seg2"></div>
     <div id="hovoryList" style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08)">Načítavam...</div>
+  </div>
+  <div id="pomockySection" class="section-content">
+    <button class="back-btn" onclick="goBack()">‹ Späť</button>
+    <h2>📚 Pomôcky</h2>
+    <div id="pomSeg" class="seg2"></div>
+    <div id="pomBody"></div>
   </div>
   <div id="autaSection" class="section-content">
     <button class="back-btn" onclick="goBack()">‹ Späť</button>
