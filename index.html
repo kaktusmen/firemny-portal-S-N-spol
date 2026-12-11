@@ -2780,6 +2780,17 @@ function pdfDocBuild(d){
     cx.fillStyle='#111';font(26,true);ll.forEach(function(t,i){cx.fillText(t,M+15,y+11+i*34)});
     font(26,false);vl.forEach(function(t,i){cx.fillText(t,M+lw+15,y+11+i*34)});y+=h;
   }
+  function trow(cells,ws,hdr){
+    var sz=21,L=cells.map(function(c,i){return wrap(c,ws[i]-20,sz,hdr)}),n=Math.max.apply(null,L.map(function(a){return a.length})),h=n*28+18;
+    need(h);var x=M;cells.forEach(function(c,i){box(x,y,ws[i],h,hdr?'#e5e7eb':'#fff');cx.fillStyle='#111';font(sz,hdr);L[i].forEach(function(t,j){cx.fillText(t,x+10,y+9+j*28)});x+=ws[i]});y+=h;
+  }
+  function trTable(t){
+    need(160);y+=26;cx.fillStyle='#111';font(30,true);cx.fillText(t.title,M,y);y+=48;
+    var ws=t.cols.map(function(c){return c[1]*CW/100});
+    if(!t.rows.length){font(22,false);cx.fillStyle='#555';cx.fillText('Žiadne záznamy.',M,y);y+=40;return}
+    trow(t.cols.map(function(c){return c[0]}),ws,true);
+    t.rows.forEach(function(r){var yy=y;trow(r,ws,false)});
+  }
   var f=firmaData(),lines=[f.adresa,[f.ico&&'IČO: '+f.ico,f.dic&&'DIČ: '+f.dic,f.icdph&&'IČ DPH: '+f.icdph].filter(Boolean).join(' · '),[f.tel,f.email,f.web].filter(Boolean).join(' · '),f.iban?'IBAN: '+f.iban:''].filter(Boolean);
   var all=[pdfDocImg(LOGO_URI),pdfDocImg(d.sigT),pdfDocImg(d.sigZ)].concat((d.photos||[]).map(pdfImg));
   return Promise.all(all).then(function(im){
@@ -2789,13 +2800,15 @@ function pdfDocBuild(d){
     cx.fillStyle='#111';font(34,true);cx.fillText(f.nazov||'Úsporné klímy S&N spol.',tx,y+4);font(22,false);cx.fillStyle='#333';
     lines.forEach(function(t,i){cx.fillText(t,tx,y+50+i*28)});
     y+=Math.max(lh,50+lines.length*28)+16;cx.fillStyle='#0d9488';cx.fillRect(M,y,CW,5);y+=30;
-    cx.fillStyle='#111';font(48,true);cx.fillText(d.title,M,y);y+=64;font(28,false);cx.fillText('Č. '+d.no,M,y);y+=50;
-    d.rows.forEach(function(r){row(r[0],r[1],400)});
+    cx.fillStyle='#111';font(48,true);cx.fillText(d.title,M,y);y+=64;font(28,false);cx.fillText(d.sub||('Č. '+d.no),M,y);y+=50;
+    (d.rows||[]).forEach(function(r){row(r[0],r[1],400)});
+    (d.tables||[]).forEach(function(t){trTable(t)});
     if(d.chk){y+=30;need(120);box(M,y,CW,56,'#f3f4f6');cx.fillStyle='#111';font(26,true);cx.fillText(d.chk.title,M+15,y+14);y+=56;
       d.chk.items.forEach(function(it){var tl=wrap(it[1],CW-130,26,false),h=tl.length*34+22;need(h);box(M,y,80,h,'#fff');box(M+80,y,CW-80,h,'#fff');
         cx.fillStyle='#111';font(26,false);tl.forEach(function(t,i){cx.fillText(t,M+100,y+11+i*34)});
         var bx=M+22,by=y+h/2-17;cx.strokeStyle='#111';cx.lineWidth=3;cx.strokeRect(bx,by,34,34);
         if(it[0]){cx.lineWidth=6;cx.beginPath();cx.moveTo(bx+6,by+18);cx.lineTo(bx+14,by+27);cx.lineTo(bx+30,by+6);cx.stroke()}y+=h})}
+    if(d.nosig){return pages}
     need(330);y+=60;var bw=(CW-80)/2;
     [[im[1],'Technik',M],[im[2],'Zákazník',M+bw+80]].forEach(function(s2){
       if(s2[0]){var sc=Math.min(bw/s2[0].width,170/s2[0].height);cx.drawImage(s2[0],s2[2]+(bw-s2[0].width*sc)/2,y+175-s2[0].height*sc,s2[0].width*sc,s2[0].height*sc)}
@@ -4013,11 +4026,69 @@ function statsCalc(prefix){
   dbData.obhliadky.forEach(function(o){if((o.date||'').indexOf(prefix)===0)r.obhl++});
   return r;
 }
+
+/* ===== Štvrťročná / ročná správa ===== */
+function repRange(y,q){
+  if(!q)return [y+'-01-01',y+'-12-31'];
+  var a=(q-1)*3+1,b=a+2,p=function(n){return ('0'+n).slice(-2)};
+  return [y+'-'+p(a)+'-01',y+'-'+p(b)+'-31'];
+}
+function repBuild(y,q){
+  var rg=repRange(y,q),inR=function(d){return d&&d>=rg[0]&&d<=rg[1]};
+  var done=dbData.montaze.filter(function(m){return inR(m.date)&&m.stav==='Hotová'});
+  var inst=done.filter(function(m){return !m.kind}),serv=done.filter(function(m){return m.kind&&m.servisType!=='Oprava'}),opr=done.filter(function(m){return m.kind&&m.servisType==='Oprava'});
+  var addr=function(m){var c=m.clientId&&findById('clients',m.clientId);return [m.clientName||(c&&nm(c))||'',m.clientAddr||(c&&c.adresa)||''].filter(Boolean).join('\n')};
+  var devs=function(m){return devicesOf(m).map(function(d){return [d.znacka,d.typ,d.system,d.kw?d.kw+' kW':''].filter(Boolean).join(' ')}).join('\n')};
+  var chlM={},nDev=0,byTyp=function(t,k,v){var o=chlM[t]||(chlM[t]={m:0,d:0});o[k]+=v};
+  var rowsI=[];
+  inst.sort(function(a,b){return (a.date||'').localeCompare(b.date||'')}).forEach(function(m){
+    var dl=devicesOf(m);nDev+=dl.length;
+    dl.forEach(function(d){if(d.chlTyp&&num(d.chlKg))byTyp(d.chlTyp,'m',num(d.chlKg))});
+    rowsI.push([fmtD(m.date),addr(m),devs(m)||'-',dl.map(function(d){return d.chlTyp?d.chlTyp+' '+(d.chlKg||'?')+' kg':''}).filter(Boolean).join('\n')||'-',(m.memberNames||[]).join(', ')]);
+  });
+  var rowsS=serv.sort(function(a,b){return (a.date||'').localeCompare(b.date||'')}).map(function(m){return [fmtD(m.date),addr(m),m.servisType||'Servis',(m.memberNames||[]).join(', ')]});
+  var tot=0,rowsO=opr.sort(function(a,b){return (a.date||'').localeCompare(b.date||'')}).map(function(m){tot+=num(m.cena);return [fmtD(m.date),addr(m),(m.popis||m.title||'').slice(0,200),(m.memberNames||[]).join(', '),m.cena?fmtEur(num(m.cena)):'-']});
+  var pr=(dbData.protokoly||[]).filter(function(x){return inR(x.date)&&(x.type==='servis'||x.type==='oprava')}).sort(function(a,b){return (a.date||'').localeCompare(b.date||'')});
+  var rowsP=pr.map(function(x){var f=x.f||{};return [fmtD(x.date),(x.clientName||''),x.type==='servis'?'Servis':'Oprava',(x.device||'-'),(x.type==='servis'?(f.zistenia||f.merania||''):(f.oprava||f.porucha||'')).slice(0,160),f.chladivo||'']});
+  var ch=dbData.chladivo.filter(function(r){return inR(r.date)}).sort(function(a,b){return (a.date||'').localeCompare(b.date||'')});
+  ch.forEach(function(r){if(r.dovod!=='Kontrola tesnosti')byTyp(r.typ||'?','d',num(r.kg))});
+  var rowsC=ch.map(function(r){return [fmtD(r.date),r.clientName||'',r.zariadenie||'',(r.typ||'?')+' '+r.kg+' kg',r.dovod||'',r.techName||'']});
+  var sumT=Object.keys(chlM).sort().map(function(t){var o=chlM[t],g=GWP[t];return [t,r2(o.m)+' kg',r2(o.d)+' kg',r2(o.m+o.d)+' kg',g?r2((o.m+o.d)*g/1000)+' t':'-']});
+  var label=q?(q+'. štvrťrok '+y):('Rok '+y);
+  var sum=[['Obdobie',label+' ('+fmtD(rg[0])+' – '+fmtD(rg[1])+')'],['Namontované zariadenia',nDev+' (v '+inst.length+' montážach)'],['Servisy / čistenia',String(serv.length)],['Opravy',opr.length+(tot?' · tržby '+fmtEur(tot):'')],['Protokoly servis / oprava',String(pr.length)],['Chladivo spolu',sumT.length?sumT.map(function(r){return r[0]+': '+r[3]}).join(' · '):'0 kg']];
+  var tables=[
+    {title:'Namontované zariadenia',cols:[['Dátum',11],['Zákazník',26],['Zariadenie',27],['Chladivo',16],['Technik',20]],rows:rowsI},
+    {title:'Servisy a čistenia',cols:[['Dátum',13],['Zákazník',40],['Druh',20],['Technik',27]],rows:rowsS},
+    {title:'Opravy',cols:[['Dátum',11],['Zákazník',27],['Popis',32],['Technik',16],['Cena',14]],rows:rowsO},
+    {title:'Protokoly o servise a oprave',cols:[['Dátum',11],['Zákazník',18],['Druh',9],['Zariadenie',20],['Zistenie / oprava',30],['Chladivo',12]],rows:rowsP},
+    {title:'Chladivá – súhrn podľa typu',cols:[['Typ',16],['Pri montáži',21],['Doplnené',21],['Spolu',21],['CO₂e',21]],rows:sumT},
+    {title:'Chladivá – doplnenia a kontroly',cols:[['Dátum',12],['Zákazník',24],['Zariadenie',24],['Chladivo',16],['Dôvod',14],['Doplnil',10]],rows:rowsC}
+  ];
+  return {label:label,sum:sum,tables:tables};
+}
+function repText(r){return 'Správa – '+r.label+'\n\n'+r.sum.map(function(x){return x[0]+': '+x[1]}).join('\n')+'\n\nPodrobnosti sú v priloženom PDF.'}
+function repPick(){var y=+($('rpYear')||{}).value||new Date().getFullYear(),q=+($('rpQ')||{}).value||0;return repBuild(y,q)}
+function repShow(){
+  var r=repPick();
+  $('rpOut').innerHTML='<table class="st-tbl" style="width:100%;border-collapse:collapse">'+r.sum.map(function(x){return '<tr><td>'+esc(x[0])+'</td><td><b>'+esc(x[1])+'</b></td></tr>'}).join('')+'</table>'+
+    r.tables.map(function(t){return '<div class="td-none" style="margin-top:6px">'+esc(t.title)+': '+t.rows.length+'</div>'}).join('');
+}
+function repSend(){
+  var r=repPick(),f=firmaData();
+  pdfShare({title:'Správa o činnosti',sub:r.label,no:r.label,rows:r.sum,tables:r.tables,nosig:true,photos:[]},'Správa – '+r.label,'Sprava_'+r.label.replace(/[\s.]+/g,'_')+'.pdf',f.email||'',repText(r));
+}
+function repUi(){
+  var n=new Date(),y=n.getFullYear(),q=Math.floor(n.getMonth()/3)||4,yy=q===4&&n.getMonth()<3?y-1:y;
+  var ys='';for(var i=y;i>=y-4;i--)ys+='<option'+(i===yy?' selected':'')+'>'+i+'</option>';
+  return '<h4 style="margin:18px 0 6px">📄 Štvrťročná / ročná správa</h4><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="rpYear" onchange="repShow()" style="width:auto">'+ys+'</select><select id="rpQ" onchange="repShow()" style="width:auto">'+
+    [1,2,3,4].map(function(i){return '<option value="'+i+'"'+(i===q?' selected':'')+'>'+i+'. štvrťrok</option>'}).join('')+'<option value="0">Celý rok</option></select></div><div id="rpOut" style="margin:8px 0"></div>'+
+    '<button type="button" class="back-btn" onclick="repSend()">📧 Poslať e-mailom (PDF)</button>';
+}
 function admStats(){
   var n=new Date();
   $('admView').innerHTML='<h3>📊 Štatistiky</h3><input type="month" id="stMonth" value="'+n.getFullYear()+'-'+pad2(n.getMonth()+1)+'" onchange="statsRender()"><div id="stOut"></div>'+
-    '<button type="button" class="back-btn" onclick="statsCsv()">📥 Export mesiaca (CSV)</button>';
-  statsRender();
+    '<button type="button" class="back-btn" onclick="statsCsv()">📥 Export mesiaca (CSV)</button>'+repUi();
+  statsRender();repShow();
 }
 function chStats(p){
   var o={kg:0,n:0,typ:{},tech:{}};
@@ -5209,7 +5280,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-09.230';
+var APP_VERSION='2026-12-11.231';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
