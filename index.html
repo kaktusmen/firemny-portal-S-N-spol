@@ -2169,7 +2169,8 @@ function deviceRows(m){
       (ind.length?'<div class="modal-row"><strong>Vnútorné jednotky (typ / S/N):</strong><br>'+ind.map(function(x,j){return esc((ind.length>1?(j+1)+'. ':'')+(x.tp?'typ '+x.tp:'')+(x.tp&&x.sn?' · ':'')+(x.sn?'S/N '+x.sn:''))}).join('<br>')+'</div>':'')+
       (d.vonkajsia||d.vonkajsiaTyp?'<div class="modal-row"><strong>Vonkajšia jednotka (typ / S/N):</strong> '+esc((d.vonkajsiaTyp?'typ '+d.vonkajsiaTyp:'')+(d.vonkajsiaTyp&&d.vonkajsia?' · ':'')+(d.vonkajsia?'S/N '+d.vonkajsia:''))+'</div>':'')+(we?r('Záruka',d.zarukaRoky+' r. – do '+fmtD(we)):'');
   });
-  devs.forEach(function(d,i){var t=chlText(d);if(t)out+='<div class="modal-row"><strong>❄️ Chladivo'+(devs.length>1?' (zar. '+(i+1)+')':'')+':</strong> '+esc(t)+'</div>'});
+  devs.forEach(function(d,i){var t=chlText(d);if(t)out+='<div class="modal-row"><strong>❄️ Chladivo'+(devs.length>1?' (zar. '+(i+1)+')':'')+':</strong> '+esc(t)+'</div>';
+    if(isAdmin()&&m.id)out+='<div class="modal-row"><button class="btn-edit" style="background:#2563eb;padding:8px 14px;width:auto;min-height:40px" onclick="devEdit(\''+esc(m.id)+'\','+i+')">✏️ Upraviť zariadenie'+(devs.length>1?' '+(i+1):'')+'</button></div>'});
   var sd=montazServiceDates(m);
   return out+(sd.length?r('🛠 Servisné termíny',sd.map(fmtD).join(', ')):'');
 }
@@ -5300,7 +5301,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-11.234';
+var APP_VERSION='2026-12-11.235';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
