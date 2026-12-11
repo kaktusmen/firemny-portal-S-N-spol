@@ -671,6 +671,23 @@ html[data-theme=dark] .trip-box span{color:#a1a1aa!important}
  #fabSheet{z-index:1100!important;align-items:flex-start!important;justify-content:flex-end!important;padding:60px 18px 0!important}
  #qkSheet{z-index:1100!important}
 }
+
+/* karta zákazky pre vodiča (v.232) */
+.day-row.drc>b{font-size:1.3rem;line-height:1.25}
+.day-row.drc>b .tm{font-size:1.5rem}
+.day-row.drc>span{font-size:1.05rem}
+.day-row.drc .trm{margin-top:6px}
+.tcar{background:#fef3c7;color:#92400e;border-radius:12px;padding:8px 14px;margin:8px 0}
+.tcar .tc-l{font-size:.85rem;font-weight:600}
+.tcar .tc-t{font-size:2.3rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.tcar .tc-s{font-size:1rem}
+html[data-theme=dark] .tcar{background:#4a3a12;color:#fde68a}
+.tc-d{font-size:.85rem;margin:4px 0}.tc-d summary{cursor:pointer;color:#64748b;padding:6px 0;font-size:.95rem}
+.day-row.drc>div[style*="font-size:.88rem"]{font-size:1.1rem!important}
+html[data-lay=new] .day-row.drc .dr-q a{min-height:52px!important;font-size:1.05rem!important}
+html[data-lay=new] .day-row.drc .dr-q a.dr-nav,html[data-lay=new] .day-row.drc .dr-q a.dr-nav0{grid-column:1/-1!important;order:-2;min-height:60px!important;font-size:1.25rem!important}
+html[data-lay=new] .day-row.drc .dr-q a[href^="tel:"]{order:-1}
+.day-row.drc .dr-q a.dr-nav,.day-row.drc .dr-q a.dr-nav0{flex:1 1 100%;min-height:56px;font-size:1.2rem}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -5280,7 +5297,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-11.231';
+var APP_VERSION='2026-12-11.232';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -5502,25 +5519,25 @@ function dayRow(e,cp){
       var ph=jobPhone(m),mi=m.stav==='Hotová'?[]:jobMissing(m);
       var st0=!m.stav||m.stav==='Nová',stel=smsTel(m);
       var ad0=jobAddr(m);
-      if(ad0)adr='<div onclick="event.stopPropagation()" style="margin-top:4px;font-size:.88rem">📍 '+esc(ad0)+'<div class="trm">'+(TRIP['montaze_'+e.id]?tripHtml(m,TRIP['montaze_'+e.id]):'')+'</div></div>';
+      if(ad0)adr='<div onclick="event.stopPropagation()" style="margin-top:4px;font-size:.88rem">📍 '+esc(ad0)+'<div class="trm">'+(TRIP['montaze_'+e.id]?tripHtml(m,TRIP['montaze_'+e.id],1):'')+'</div></div>';
       q='<div class="dr-q" onclick="event.stopPropagation()">'+(needsAck(m)?'<a href="#" style="background:#16a34a;color:#fff" onclick="ackJob(\''+esc(e.id)+'\');return false">👍 Beriem na vedomie</a>':'')+(ph&&!cp?'<a href="tel:'+esc(ph)+'">📞 Zavolať</a>':'')+
         (!cp&&stel&&m.date&&m.stav!=='Hotová'?'<a href="sms:'+esc(stel)+'?&body='+encodeURIComponent(smsText(m))+'" onclick="markRem(\''+smsKey(m)+'\')">💬 Odoslať SMS</a>':'')+(!cp&&stel&&m.date&&m.stav!=='Hotová'?'<a href="sms:'+esc(stel)+'?&body='+encodeURIComponent(SMS_TPL[1][1])+'">⏰ Meškáme</a>':'')+
-        (!cp&&stel&&m.stav==='Hotová'&&reviewText()?'<a href="sms:'+esc(stel)+'?&body='+encodeURIComponent(reviewText())+'">⭐ Požiadať o hodnotenie</a>':'')+(cp?'':navBtn(m))+(ad0?'<a href="#" onclick="tripCalc(\'montaze\',\''+esc(e.id)+'\',this);return false">🚗 Cesta</a>':'')+'<a href="#" onclick="showJob(\''+esc(e.id)+'\');return false">📋 Zákazka'+(mi.length?' <span class="miss">'+mi.length+'</span>':'')+'</a></div>';
+        (!cp&&stel&&m.stav==='Hotová'&&reviewText()?'<a href="sms:'+esc(stel)+'?&body='+encodeURIComponent(reviewText())+'">⭐ Požiadať o hodnotenie</a>':'')+(cp?'':navBtn(m,'dr-nav'))+(ad0?'<a href="#" onclick="tripCalc(\'montaze\',\''+esc(e.id)+'\',this);return false">🚗 Cesta</a>':'')+'<a href="#" onclick="showJob(\''+esc(e.id)+'\');return false">📋 Zákazka'+(mi.length?' <span class="miss">'+mi.length+'</span>':'')+'</a></div>';
     }
   }
   if(e.type==='obhliadky'){
     var ob=findById('obhliadky',e.id);
     if(ob&&(isAdmin()||(ob.memberIds||[]).indexOf(me)>-1)){
       var oad=tripAddr('obhliadky',ob);
-      if(oad)adr='<div onclick="event.stopPropagation()" style="margin-top:4px;font-size:.88rem">📍 '+esc(oad)+'<div class="trm">'+(TRIP['obhliadky_'+e.id]?tripHtml(ob,TRIP['obhliadky_'+e.id]):'')+'</div></div>';
-      var ob2=obhBtns(ob)+(oad?'<a href="#" onclick="tripCalc(\'obhliadky\',\''+esc(e.id)+'\',this);return false">🚗 Cesta</a>':'');
+      if(oad)adr='<div onclick="event.stopPropagation()" style="margin-top:4px;font-size:.88rem">📍 '+esc(oad)+'<div class="trm">'+(TRIP['obhliadky_'+e.id]?tripHtml(ob,TRIP['obhliadky_'+e.id],1):'')+'</div></div>';
+      var ob2=obhBtns(ob,'dr-nav0')+(oad?'<a href="#" onclick="tripCalc(\'obhliadky\',\''+esc(e.id)+'\',this);return false">🚗 Cesta</a>':'');
       if(ob2)q='<div class="dr-q" onclick="event.stopPropagation()">'+ob2+'</div>';
     }
   }
   var dn=e.type==='montaze'&&(findById('montaze',e.id)||{}).stav==='Hotová';
   var lt=(e.type==='montaze'||e.type==='obhliadky')&&isLate(e.type,findById(e.type,e.id));
   if(lt)adr+='<div style="margin-top:4px;color:#b91c1c;font-weight:600;font-size:.88rem">⚠️ Po termíne – ťukni a navrhni nový termín</div>';
-  return '<div class="day-row'+(dn?' dr-done':'')+'" style="border-left-color:'+(dn?'#94a3b8':e.color)+'" onclick="showEvent(\''+e.type+'\',\''+esc(e.id)+'\')"><b>'+(e.time?'<i class="tm" style="font-style:normal">'+esc(e.time)+'</i>':'')+(e.type==='montaze'&&findById('montaze',e.id)?stavPill(findById('montaze',e.id)):'')+esc(e.text)+(e.type==='montaze'&&findById('montaze',e.id)?'<span class="avs">'+techAvs(findById('montaze',e.id).memberNames)+'</span>':'')+'</b>'+(e.sub?'<span>'+esc(e.sub)+'</span>':'')+(e.type==='montaze'?dayAck(findById('montaze',e.id)):'')+adr+q+'</div>';
+  return '<div class="day-row'+(dn?' dr-done':'')+(adr?' drc':'')+'" style="border-left-color:'+(dn?'#94a3b8':e.color)+'" onclick="showEvent(\''+e.type+'\',\''+esc(e.id)+'\')"><b>'+(e.time?'<i class="tm" style="font-style:normal">'+esc(e.time)+'</i>':'')+(e.type==='montaze'&&findById('montaze',e.id)?stavPill(findById('montaze',e.id)):'')+esc(e.text)+(e.type==='montaze'&&findById('montaze',e.id)?'<span class="avs">'+techAvs(findById('montaze',e.id).memberNames)+'</span>':'')+'</b>'+(e.sub?'<span>'+esc(e.sub)+'</span>':'')+(e.type==='montaze'?dayAck(findById('montaze',e.id)):'')+adr+q+'</div>';
 }
 function msgForMe(x){
   var mm=me?findById('members',me):null;if(!mm||x.fromId===me)return false;
@@ -6403,7 +6420,15 @@ function tripBox(o,type){
   return '<div class="modal-row" id="trip" class="trip-box"><strong>📍 Adresa:</strong> '+esc(ad)+
     '<div id="tripRes" style="margin-top:4px">'+(TRIP[k]?tripHtml(o,TRIP[k]):'<button class="btn-edit" style="background:#0d9488;margin:4px 0 0" onclick="tripCalc(\''+type+'\',\''+esc(o.id)+'\')">🚗 Spočítať cestu a čas výjazdu</button>')+'</div></div>';
 }
-function tripHtml(o,t){
+function tripHtml(o,t,cp){
+  if(cp){
+    var mn=Math.round(t.s/60),kmm=Math.round(t.m/1000),tx=(mn>=60?Math.floor(mn/60)+' h '+(mn%60)+' min':mn+' min')+' · '+kmm+' km · '+(t.src||'zo skladu'),hd='';
+    if(o.time&&o.date){
+      var st2=new Date(o.date+'T'+o.time+':00'),lv2=new Date(st2.getTime()-(t.s+600)*1000),p2=function(x){return ('0'+x).slice(-2)},lt2=p2(lv2.getHours())+':'+p2(lv2.getMinutes());
+      hd='<div class="tc-l">Vyraziť najneskôr</div><div class="tc-t">'+(ymd(lv2)===o.date?lt2:fmtD(ymd(lv2))+' '+lt2)+'</div><div class="tc-s">cesta '+tx+'</div>';
+    }else hd='<div class="tc-l">Cesta</div><div class="tc-s" style="font-size:1.3rem;font-weight:700">'+tx+'</div>';
+    return '<div class="tcar">'+hd+'</div><details class="tc-d"><summary>Detaily cesty</summary>'+tripHtml(o,t)+'</details>';
+  }
   var min=Math.round(t.s/60),km=Math.round(t.m/1000),h='🚗 Cesta asi <em style="font-style:normal;font-weight:700;color:inherit">'+(min>=60?Math.floor(min/60)+' h '+(min%60)+' min':min+' min')+'</em> ('+km+' km) '+(t.src||'zo skladu');
   if(o.time&&o.date){
     var st=new Date(o.date+'T'+o.time+':00'),lv=new Date(st.getTime()-(t.s+600)*1000);
@@ -6425,7 +6450,7 @@ function tripCalc(type,id,tid,gps){
       if(!g){r.innerHTML='Adresu sa nepodarilo nájsť na mape. Použi 🧭 Navigovať.';return}
       return fetch('https://router.project-osrm.org/route/v1/driving/'+from.lng+','+from.lat+';'+g.lng+','+g.lat+'?overview=false').then(function(x){return x.json()}).then(function(j){
         var rt=j&&j.routes&&j.routes[0];if(!rt){r.innerHTML='Trasu sa nepodarilo vypočítať. Použi 🧭 Navigovať.';return}
-        TRIP[k]={s:rt.duration,m:rt.distance,k:k,src:src,pl:(g.name||'').split(',').slice(0,3).join(','),ad:ad};r.innerHTML=tripHtml(o,TRIP[k]);
+        TRIP[k]={s:rt.duration,m:rt.distance,k:k,src:src,pl:(g.name||'').split(',').slice(0,3).join(','),ad:ad};r.innerHTML=tripHtml(o,TRIP[k],r.classList&&r.classList.contains('trm'));
       });
     }).catch(function(){r.innerHTML='Cestu sa nepodarilo zistiť (bez internetu?). Použi 🧭 Navigovať.'});
   };
