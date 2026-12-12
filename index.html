@@ -688,6 +688,12 @@ html[data-lay=new] .day-row.drc .dr-q a{min-height:52px!important;font-size:1.05
 html[data-lay=new] .day-row.drc .dr-q a.dr-nav,html[data-lay=new] .day-row.drc .dr-q a.dr-nav0{grid-column:1/-1!important;order:-2;min-height:60px!important;font-size:1.25rem!important}
 html[data-lay=new] .day-row.drc .dr-q a[href^="tel:"]{order:-1}
 .day-row.drc .dr-q a.dr-nav,.day-row.drc .dr-q a.dr-nav0{flex:1 1 100%;min-height:56px;font-size:1.2rem}
+
+.calendar-cell.cal-hol{background:#fee2e2!important}
+.calendar-cell.cal-hol .calendar-day-number{color:#dc2626!important;font-weight:700}
+.hol-n{font-size:.62rem;line-height:1.15;color:#b91c1c;font-weight:600;margin:1px 0 2px;overflow:hidden;text-overflow:ellipsis}
+html[data-theme=dark] .calendar-cell.cal-hol{background:#4c1d1d!important}
+html[data-theme=dark] .hol-n{color:#fca5a5}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -5301,7 +5307,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-11.235';
+var APP_VERSION='2026-12-12.236';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -6253,7 +6259,7 @@ function openDay(ds,ev){
   var evs=dayEvents(ds);
   lastDay=ds;
   var add=function(k,l,bg){return '<button class="btn-edit" style="background:'+bg+'" onclick="addEventOn(\''+k+'\',\''+ds+'\')">'+l+'</button>'};
-  $('eventModalBody').innerHTML='<h3>📅 '+esc(fmtD(ds))+'</h3>'+
+  $('eventModalBody').innerHTML='<h3>📅 '+esc(fmtD(ds))+'</h3>'+(skHol(ds)?'<div class="modal-row" style="color:#dc2626;font-weight:600">🇸🇰 Štátny sviatok: '+esc(skHol(ds))+'</div>':'')+
     (evs.length?evs.map(function(e){
       return '<div class="day-row" style="border-left-color:'+e.color+'" onclick="showEvent(\''+e.type+'\',\''+esc(e.id)+'\')"><b>'+esc(e.text)+'</b></div>';
     }).join(''):'<div class="td-none">Žiadne udalosti v tento deň.</div>')+
@@ -6288,11 +6294,22 @@ function renderWeek(){
   for(var i=0;i<7;i++){
     var d=new Date(calWs.getFullYear(),calWs.getMonth(),calWs.getDate()+i),ds=ymd(d);
     var ev=dayEvents(ds).sort(function(a,b){return (a.time||'99').localeCompare(b.time||'99')});
-    h+='<div style="margin:8px 0;border:1px solid '+(ds===tds?'#0d9488':'#e2e8f0')+';border-radius:10px;padding:8px;background:#fff"><div style="display:flex;justify-content:space-between;font-weight:bold"><span>'+names[i]+' '+d.getDate()+'.'+(d.getMonth()+1)+'.</span><button class="btn-edit" style="padding:2px 10px" onclick="openDay(\''+ds+'\',event)">＋</button></div>'+
+    h+='<div style="margin:8px 0;border:1px solid '+(ds===tds?'#0d9488':'#e2e8f0')+';border-radius:10px;padding:8px;background:#fff"><div style="display:flex;justify-content:space-between;font-weight:bold"><span'+(skHol(ds)?' style="color:#dc2626"':'')+'>'+names[i]+' '+d.getDate()+'.'+(d.getMonth()+1)+'.'+(skHol(ds)?' · '+esc(skHol(ds)):'')+'</span><button class="btn-edit" style="padding:2px 10px" onclick="openDay(\''+ds+'\',event)">＋</button></div>'+
       (ev.map(function(x){return '<div class="day-row" style="border-left-color:'+x.color+'" onclick="showEvent(\''+x.type+'\',\''+esc(x.id)+'\')"><b>'+(x.time?esc(x.time)+' ':'')+esc(x.text)+'</b>'+(x.sub?'<span>'+esc(x.sub)+'</span>':'')+'</div>'}).join('')||'<div class="td-none" style="font-size:.85rem">—</div>')+'</div>';
   }
   $('calWeek').innerHTML=h;
 }
+var HOLC={};
+function skHolidays(y){
+  if(HOLC[y])return HOLC[y];
+  var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,g=Math.floor((8*b+13)/25),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;
+  var o={},p2=function(x){return String(x).padStart(2,'0')},put=function(mm,dd,n){o[y+'-'+p2(mm)+'-'+p2(dd)]=n};
+  var ea=new Date(y,mo-1,da),sh=function(n){var t=new Date(ea.getFullYear(),ea.getMonth(),ea.getDate()+n);o[ymd(t)]=n<0?'Veľký piatok':'Veľkonočný pondelok'};
+  sh(-2);sh(1);
+  put(1,1,'Deň vzniku SR');put(1,6,'Zjavenie Pána');put(5,1,'Sviatok práce');put(5,8,'Deň víťazstva nad fašizmom');put(7,5,'Sv. Cyril a Metod');put(8,29,'Výročie SNP');put(9,1,'Deň Ústavy SR');put(9,15,'Sedembolestná Panna Mária');put(11,1,'Sviatok všetkých svätých');put(11,17,'Deň boja za slobodu a demokraciu');put(12,24,'Štedrý deň');put(12,25,'1. sviatok vianočný');put(12,26,'2. sviatok vianočný');
+  return HOLC[y]=o;
+}
+function skHol(ds){return ds?(skHolidays(+String(ds).slice(0,4))[ds]||''):''}
 function renderCalendar(){
   var g=$('calendarDaysGrid');if(!g)return;
   fillCalTech();
@@ -6312,7 +6329,7 @@ function renderCalendar(){
     dbData.obhliadky.forEach(function(o){if(o.date===ds&&(!techF()||(o.memberIds||[]).indexOf(techF())>-1))ev+='<div class="cal-event-card" style="background:#7c3aed" onclick="showEvent(\'obhliadky\',\''+esc(o.id)+'\')">🔍 '+esc(o.name)+'</div>'});
     if(!techF())dbData.clients.forEach(function(c){if(c.datumMontaze===ds&&!dbData.montaze.some(function(m){return m.date===ds&&!m.kind&&m.clientId===c.id}))ev+='<div class="cal-event-card" style="background:#d97706" onclick="showEvent(\'clients\',\''+esc(c.id)+'\')">👤 '+esc(nm(c))+'</div>'});
     if(!techF())serviceItemsOn(ds).forEach(function(x){ev+='<div class="cal-event-card" style="background:#dc2626" onclick="showEvent(\''+(x.cid?'clients':'montaze')+'\',\''+esc(x.cid||x.mid)+'\')">🛠 Servis: '+esc(x.name)+'</div>'});
-    h+='<div class="calendar-cell'+(ds===today?' today':'')+'" onclick="openDay(\''+ds+'\',event)"><div class="calendar-day-number">'+d+'</div><div class="cal-full">'+ev+'</div><div class="cal-dots">'+dotsHtml(ds)+'</div></div>';
+    var hol=skHol(ds);h+='<div class="calendar-cell'+(ds===today?' today':'')+(hol?' cal-hol':'')+'" onclick="openDay(\''+ds+'\',event)"><div class="calendar-day-number">'+d+'</div>'+(hol?'<div class="hol-n">'+esc(hol)+'</div>':'')+'<div class="cal-full">'+ev+'</div><div class="cal-dots">'+dotsHtml(ds)+'</div></div>';
   }
   g.innerHTML=h;
 }
