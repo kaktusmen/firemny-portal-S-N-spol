@@ -694,6 +694,23 @@ html[data-lay=new] .day-row.drc .dr-q a[href^="tel:"]{order:-1}
 .hol-n{font-size:.62rem;line-height:1.15;color:#b91c1c;font-weight:600;margin:1px 0 2px;overflow:hidden;text-overflow:ellipsis}
 html[data-theme=dark] .calendar-cell.cal-hol{background:#4c1d1d!important}
 html[data-theme=dark] .hol-n{color:#fca5a5}
+
+/* VSE prístup */
+body.kl>*:not(#klShell):not(#lightbox):not(script){display:none!important}
+#klShell{display:none}body.kl #klShell{display:block;position:fixed;inset:0;z-index:2000;overflow-y:auto;background:#f2f2f7;color:#111;-webkit-overflow-scrolling:touch}
+.kl-top{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;background:#0d9488;color:#fff;padding:max(12px,env(safe-area-inset-top)) 16px 12px}
+.kl-top b{font-size:1.25rem;display:block}.kl-top small{opacity:.85}.kl-top button{width:auto!important;min-height:0!important;background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:10px;font-size:1.3rem;padding:6px 12px}
+.kl-body{max-width:760px;margin:0 auto;padding:14px 14px 60px}
+.kl-tabs{display:flex;gap:8px;margin-bottom:10px}.kl-tabs button{flex:1;padding:12px 6px;border:0;border-radius:12px;background:#e5e7eb;font-size:1rem;font-weight:600;color:#334155}.kl-tabs button.on{background:#0d9488;color:#fff}
+#klQ{width:100%;box-sizing:border-box;padding:12px;font-size:1rem;border:1px solid #cbd5e1;border-radius:12px;margin-bottom:10px}
+.kl-card{background:#fff;border-radius:14px;padding:12px 14px;margin:8px 0;box-shadow:0 1px 2px rgba(0,0,0,.06);cursor:pointer;position:relative}
+.kl-card b{display:block;font-size:1.08rem}.kl-card span{display:block;color:#64748b;font-size:.92rem;margin-top:2px}
+.kl-card i{display:inline-block;font-style:normal;font-size:.8rem;background:#e0f2fe;color:#075985;border-radius:8px;padding:1px 8px;margin-top:4px}.kl-card em{position:absolute;right:12px;top:12px;font-style:normal;font-size:.85rem;color:#64748b}
+.kl-back{width:auto!important;min-height:0!important;background:none;border:0;color:#0d9488;font-size:1.05rem;padding:6px 0;font-weight:600}
+.kl-body h2{margin:6px 0 2px}.kl-tag{color:#64748b;margin-bottom:8px}
+.kl-r{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #e5e7eb}.kl-r span{color:#64748b}.kl-r b{text-align:right}
+.kl-h{margin:16px 0 6px;font-weight:700;font-size:1.05rem}
+html[data-theme=dark] body.kl #klShell{background:#000;color:#f2f2f7}html[data-theme=dark] .kl-card{background:#1c1c1e}html[data-theme=dark] .kl-tabs button{background:#2c2c2e;color:#e5e7eb}html[data-theme=dark] .kl-r{border-color:#2c2c2e}html[data-theme=dark] #klQ{background:#1c1c1e;color:#fff;border-color:#3a3a3c}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -895,7 +912,7 @@ function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clear
 // ---------- Kľúč z odkazu ----------
 function getKey(){
   var m=location.hash.match(/k=([A-Za-z0-9_-]+)/);
-  if(m){try{localStorage.setItem('portal_key',m[1])}catch(e){}history.replaceState(null,'',location.pathname+location.search);return m[1]}
+  if(m){try{localStorage.setItem('portal_key',m[1]);localStorage.removeItem('portal_vse')}catch(e){}history.replaceState(null,'',location.pathname+location.search);return m[1]}
   try{return localStorage.getItem('portal_key')}catch(e){return null}
 }
 function setKey(){
@@ -915,7 +932,7 @@ function setStatus(ok){
 }
 function inboxCol(){return fs.collection('portals').doc(INBOX).collection('dopyty')}
 function start(){
-  try{inboxCol().onSnapshot(function(s){dbData.dopyty=s.docs.map(function(d){var o=d.data();o.id=d.id;return o}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});render()},function(){})}catch(e){}
+  if(!KLMODE)try{inboxCol().onSnapshot(function(s){dbData.dopyty=s.docs.map(function(d){var o=d.data();o.id=d.id;return o}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});render()},function(){})}catch(e){}
   ALLC.forEach(function(c){
     col(c).onSnapshot(function(s){
       dbRaw[c]=s.docs.map(function(d){var o=d.data();o.id=d.id;return o});dbData[c]=draftF(c,dbRaw[c]);
@@ -1359,7 +1376,7 @@ function render(){
   fillMontazSelects();
   fillSpravySelects();
   fillServisMembers();
-  renderToday();renderZak();fillMe();renderMyTasks();fillVolno();fillChladivo();updateBackupInfo();fillMsTech();renderDopyty();renderDue();renderPrehlad();renderZakazky();fillObhMember();renderBig();locClean();applyCustomOpts();renderRoute();renderHelp();fillPonukaSelects();applyRole();
+  renderToday();renderZak();fillMe();renderMyTasks();fillVolno();fillChladivo();updateBackupInfo();fillMsTech();renderDopyty();renderDue();renderPrehlad();renderZakazky();fillObhMember();renderBig();locClean();applyCustomOpts();renderRoute();renderHelp();fillPonukaSelects();applyRole();klUpdate();
 }
 
 // ---------- Klienti ----------
@@ -5307,7 +5324,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-12.236';
+var APP_VERSION='2026-12-15.237';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -6299,6 +6316,150 @@ function renderWeek(){
   }
   $('calWeek').innerHTML=h;
 }
+/* ===== Prístup pre veľkého klienta (VSE): oddelená kópia dát ===== */
+var KLMODE=false,klBusy=false,klT=0,klLast='',klTab='ob',klSel=null;
+try{KLMODE=localStorage.getItem('portal_vse')==='1'}catch(e){}
+function klCfg(){return (dbData.nastavenia||[]).filter(function(x){return x.id==='vse'})[0]||null}
+function klRand(){var a=new Uint8Array(18),s='';try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<18;i++)a[i]=Math.floor(Math.random()*256)}var c='abcdefghijkmnpqrstuvwxyz23456789';for(var j=0;j<18;j++)s+=c[a[j]%c.length];return 'vse'+s}
+function klMon(m){
+  return {title:m.title||m.clientName||'Montáž',date:m.date||'',time:m.time||'',stav:m.stav||'',kind:m.kind||'',servisType:m.servisType||'',address:jobAddr(m)||'',
+    devs:devicesOf(m).map(function(d){return {typ:[d.typ,d.system].filter(Boolean).join(' – '),znacka:d.znacka||'',kw:d.kw||'',vn:indList(d).map(function(x){return [x.tp||'',x.sn||'']}),vo:d.vonkajsia||''}})};
+}
+function klObh(o){
+  return {title:onm(o),date:o.date||'',time:o.time||'',stav:o.stav||'',address:[o.adresa,o.obec].filter(Boolean).join(', '),
+    f:OL.filter(function(k){return k[0]!=='poznamky'&&o[k[0]]}).map(function(k){return [k[1],String(o[k[0]])]})};
+}
+function klSyncSoon(){
+  if(KLMODE||klT||klBusy||!isAdmin())return;
+  var c=klCfg();if(!c||!c.key)return;
+  klT=setTimeout(function(){klSync(false)},12000);
+}
+function klSync(manual){
+  klT=0;var c=klCfg();
+  if(!c||!c.key||klBusy||!isAdmin()||!fs)return Promise.resolve();
+  klBusy=true;
+  var ref=function(n){return fs.collection('portals').doc(c.key).collection(n)};
+  var items=[];
+  dbData.obhliadky.forEach(function(o){if(o.big&&o.big===c.big)items.push(['obhliadky',o.id,klObh(o),o.fotoCount||0])});
+  dbData.montaze.forEach(function(m){if(m.big&&m.big===c.big&&!m.draft)items.push(['montaze',m.id,klMon(m),m.fotoCount||0])});
+  return Promise.all([ref('obhliadky').get(),ref('montaze').get()]).then(function(r){
+    var have={obhliadky:{},montaze:{}},keep={obhliadky:{},montaze:{}},ps=[],nw=0;
+    r[0].docs.forEach(function(d){have.obhliadky[d.id]=d.data()});r[1].docs.forEach(function(d){have.montaze[d.id]=d.data()});
+    items.forEach(function(it){
+      var cn=it[0],id=it[1],p=it[2],fc=it[3],h=JSON.stringify(p),old=have[cn][id];keep[cn][id]=1;
+      if(old&&old.h===h&&(old.fotoN||0)===fc)return;
+      nw++;
+      var oldIds=(old&&old.fotoIds)||[];
+      var pr=((!old&&!fc)||(old&&(old.fotoN||0)===fc))?Promise.resolve(oldIds):
+        fotoGet(id).then(function(arr){
+          var ids=arr.map(function(f){return f.id}),q=[];
+          arr.forEach(function(f){if(oldIds.indexOf(f.id)<0)q.push(ref('fotky').doc(f.id).set({mid:id,ts:f.ts||0,data:f.data}))});
+          oldIds.forEach(function(x){if(ids.indexOf(x)<0)q.push(ref('fotky').doc(x).delete())});
+          return Promise.all(q).then(function(){return ids});
+        });
+      ps.push(pr.then(function(ids){var o=Object.assign({},p);o.h=h;o.fotoN=fc;o.fotoIds=ids;o.ts=Date.now();return ref(cn).doc(id).set(o)}));
+    });
+    ['obhliadky','montaze'].forEach(function(cn){Object.keys(have[cn]).forEach(function(id){
+      if(keep[cn][id])return;
+      (have[cn][id].fotoIds||[]).forEach(function(x){ps.push(ref('fotky').doc(x).delete())});
+      ps.push(ref(cn).doc(id).delete());
+    })});
+    ps.push(ref('nastavenia').doc('meta').set({vse:true,big:c.big,ts:Date.now()}));
+    return Promise.all(ps).then(function(){
+      klLast=new Date().toLocaleString('sk-SK')+' · '+items.length+' záznamov, zmenených '+nw;
+      klBusy=false;if(manual)toast('✅ VSE synchronizované');var b=$('vseLast');if(b)b.textContent=klLast;
+    });
+  }).catch(function(){klBusy=false;if(manual)toast('Synchronizácia zlyhala, skús znova')});
+}
+function klWipe(key){
+  var ref=function(n){return fs.collection('portals').doc(key).collection(n)};
+  return Promise.all(['obhliadky','montaze','fotky','nastavenia'].map(function(n){
+    return ref(n).get().then(function(s){return Promise.all(s.docs.map(function(d){return d.ref.delete()}))});
+  }));
+}
+function vseUi(){
+  var b=$('vseBody');if(!b)return;
+  var c=klCfg(),h='';
+  var sec='<div class="modal-row" style="background:#ecfdf5;border-left:4px solid #16a34a;padding:8px 10px;border-radius:6px">🔒 Zamestnanec VSE dostane <b>vlastný odkaz a kľúč</b>. Vidí len kópiu obhliadok, montáží a fotiek veľkého klienta. <b>Bez cien</b>, bez iných zákazníkov a bez nášho kľúča.</div>';
+  if(!c||!c.key){
+    h=sec+'<label class="fl">Pre ktorého veľkého klienta</label><select id="vseBig" class="full-width-input">'+bigNames().map(function(n){return '<option>'+esc(n)+'</option>'}).join('')+'</select>'+
+      '<button class="action-btn" onclick="vseCreate()">➕ Vytvoriť prístup</button>';
+  }else{
+    var url=location.origin+location.pathname+'#k='+c.key;
+    var no=dbData.obhliadky.filter(function(o){return o.big===c.big}).length,nm2=dbData.montaze.filter(function(m){return m.big===c.big&&!m.draft}).length;
+    h=sec+'<div class="modal-row"><strong>Klient:</strong> 🏢 '+esc(c.big)+' · zdieľa sa '+no+' obhliadok a '+nm2+' montáží</div>'+
+      '<div class="modal-row"><strong>Odkaz pre zamestnanca:</strong><br><input type="text" readonly value="'+esc(url)+'" onclick="this.select()" style="width:100%"></div>'+
+      '<div class="modal-row" style="color:#64748b;font-size:.88rem">Posledná synchronizácia: <span id="vseLast">'+esc(klLast||'ešte nebola v tejto relácii')+'</span>. Dáta sa kopírujú automaticky pri každej zmene, keď máš apku otvorenú.</div>'+
+      '<button class="action-btn" onclick="vseShare()">📤 Poslať odkaz</button>'+
+      '<button class="action-btn" style="background:#2563eb" onclick="klSync(true)">🔄 Synchronizovať teraz</button>'+
+      '<button class="action-btn" style="background:#d97706" onclick="vseRotate()">🔑 Nový kľúč (starý prestane platiť)</button>'+
+      '<button class="action-btn" style="background:#b91c1c" onclick="vseRemove()">🗑 Zrušiť prístup a zmazať kópiu</button>';
+  }
+  b.innerHTML=h;
+}
+function vseCreate(){
+  var big=($('vseBig')||{}).value;if(!big)return;
+  col('nastavenia').doc('vse').set({key:klRand(),big:big,created:Date.now()}).then(function(){setTimeout(function(){vseUi();klSync(true)},400)}).catch(function(){toast('Uloženie zlyhalo')});
+}
+function vseShare(){
+  var c=klCfg();if(!c)return;var url=location.origin+location.pathname+'#k='+c.key,t='Prístup k vašim realizáciám (Úsporné klímy S&N): '+url;
+  if(navigator.share){navigator.share({title:'Prístup VSE',text:t}).catch(function(){})}
+  else{try{navigator.clipboard.writeText(url);toast('Odkaz skopírovaný')}catch(e){location.href='mailto:?subject='+encodeURIComponent('Prístup k realizáciám')+'&body='+encodeURIComponent(t)}}
+}
+function vseRotate(){
+  var c=klCfg();if(!c||!confirm('Starý odkaz prestane fungovať a vytvorí sa nový. Pokračovať?'))return;
+  var nk=klRand();
+  klWipe(c.key).then(function(){return col('nastavenia').doc('vse').set({key:nk,big:c.big,created:Date.now()})}).then(function(){setTimeout(function(){vseUi();klSync(true)},400)}).catch(function(){toast('Zlyhalo')});
+}
+function vseRemove(){
+  var c=klCfg();if(!c||!confirm('Zamestnanec VSE stratí prístup a jeho kópia sa zmaže. Naše údaje sa nezmenia. Pokračovať?'))return;
+  klWipe(c.key).then(function(){return col('nastavenia').doc('vse').delete()}).then(function(){toast('Prístup zrušený');setTimeout(vseUi,400)}).catch(function(){toast('Zlyhalo')});
+}
+/* ---- pohľad pre zamestnanca VSE ---- */
+function klMeta(){return (dbData.nastavenia||[]).filter(function(x){return x.id==='meta'&&x.vse})[0]||null}
+function klUpdate(){
+  if(!KLMODE){
+    var mt=klMeta();
+    if(mt&&!isAdmin()){KLMODE=true;try{localStorage.setItem('portal_vse','1')}catch(e){}}
+  }
+  if(KLMODE){document.body.classList.add('kl');klRender();return}
+  klSyncSoon();
+}
+function klShell(){
+  var s=document.getElementById('klShell');
+  if(!s){s=document.createElement('div');s.id='klShell';document.body.appendChild(s)}
+  return s;
+}
+function klSet(t){klTab=t;klSel=null;klRender()}
+function klOpen(id){klSel=id;klRender();window.scrollTo(0,0);var s=klShell();s.scrollTop=0}
+function klRender(){
+  var s=klShell(),mt=klMeta(),big=mt?mt.big:'VSE';
+  var ob=dbData.obhliadky.slice(),mo=dbData.montaze.slice();
+  var srt=function(a,b){return (b.date||'').localeCompare(a.date||'')};ob.sort(srt);mo.sort(srt);
+  var head='<div class="kl-top"><div><b>🏢 '+esc(big)+'</b><small>Úsporné klímy S&amp;N · realizácie</small></div><button onclick="location.reload()">🔄</button></div>';
+  if(klSel){
+    var x=ob.concat(mo).filter(function(z){return z.id===klSel})[0];
+    if(!x){klSel=null;return klRender()}
+    var isOb=ob.indexOf(x)>-1,rows='';
+    var r=function(l,v){return v?'<div class="kl-r"><span>'+esc(l)+'</span><b>'+esc(v)+'</b></div>':''};
+    rows=r('Dátum',x.date?fmtD(x.date)+(x.time?' · '+x.time:''):'')+r('Adresa',x.address)+r('Stav',x.stav)+r('Druh',x.kind?(x.servisType||'Servis'):'');
+    if(isOb)(x.f||[]).forEach(function(p){rows+=r(p[0],p[1])});
+    else(x.devs||[]).forEach(function(d,i){
+      rows+='<div class="kl-h">Zariadenie'+((x.devs.length>1)?' '+(i+1):'')+'</div>'+r('Typ',d.typ)+r('Značka / model',d.znacka)+r('Výkon',d.kw?d.kw+' kW':'');
+      (d.vn||[]).forEach(function(u,j){rows+=r('Vnútorná jednotka'+(d.vn.length>1?' '+(j+1):''),[u[0],u[1]?'S/N '+u[1]:''].filter(Boolean).join(' · '))});
+      rows+=r('Vonkajšia jednotka',d.vo?'S/N '+d.vo:'');
+    });
+    s.innerHTML=head+'<div class="kl-body"><button class="kl-back" onclick="klSet(klTab)">‹ Späť</button><h2>'+esc(x.title)+'</h2><div class="kl-tag">'+(isOb?'🔍 Obhliadka':'🔧 Montáž')+'</div>'+rows+
+      '<div class="kl-h">📷 Fotky <small id="fCnt"></small></div><div id="fGrid" class="foto-grid" data-mid="'+esc(x.id)+'"><div class="td-none">Načítavam…</div></div></div>';
+    fotoLoad(x.id);
+    return;
+  }
+  var q=norm((document.getElementById('klQ')||{}).value||''),L=(klTab==='ob'?ob:mo).filter(function(z){return !q||norm([z.title,z.address,z.date].join(' ')).indexOf(q)>-1});
+  s.innerHTML=head+'<div class="kl-body"><div class="kl-tabs"><button class="'+(klTab==='ob'?'on':'')+'" onclick="klSet(\'ob\')">🔍 Obhliadky ('+ob.length+')</button><button class="'+(klTab==='mo'?'on':'')+'" onclick="klSet(\'mo\')">🔧 Montáže ('+mo.length+')</button></div>'+
+    '<input id="klQ" type="search" placeholder="Hľadať…" value="'+esc((document.getElementById('klQ')||{}).value||'')+'" oninput="klRender();var e=document.getElementById(\'klQ\');e.focus();e.setSelectionRange(e.value.length,e.value.length)">'+
+    (L.map(function(z){return '<div class="kl-card" onclick="klOpen(\''+esc(z.id)+'\')"><b>'+esc(z.title)+'</b><span>'+esc(z.date?fmtD(z.date):'bez dátumu')+(z.address?' · '+esc(z.address):'')+'</span>'+(z.stav?'<i>'+esc(z.stav)+'</i>':'')+((z.fotoN||0)?'<em>📷 '+z.fotoN+'</em>':'')+'</div>'}).join('')||'<div class="td-none" style="margin-top:14px">Zatiaľ tu nie sú žiadne záznamy.</div>')+'</div>';
+}
+
 var HOLC={};
 function skHolidays(y){
   if(HOLC[y])return HOLC[y];
@@ -6719,6 +6880,7 @@ function auAlertShow(){
     <div class="menu-h">Tím</div>
     <div class="menu-card" id="volnoTile" onclick="openSection('volnoSection','Voľno','more')">🏖 Voľno</div>
     <div class="menu-card" onclick="openSection('teamSection','Správa tímu','more')">🛡️ Tím</div>
+    <div class="menu-card admin-only" onclick="openSection('vseSection','Prístup pre VSE','more');vseUi()">🏢 Prístup pre VSE</div>
     <div class="menu-card admin-only" onclick="openSection('statSection','Štatistika používania','more')">📊 Štatistika používania</div>
     <div class="menu-h">Aplikácia</div>
     <div class="menu-card" onclick="openSection('tutSection','Návod','more')">📖 Návod</div>
@@ -7060,6 +7222,7 @@ function auAlertShow(){
       <div class="menu-card" onclick="openSection('zakazkySection','Prehľad zákaziek','')"><span class="tq">👍</span><span class="tt">Potvrdenia a chýbajúce údaje</span></div>
       <div class="menu-card" onclick="openSection('volnoSection','Voľno','')"><span class="tq">🏖</span><span class="tt">Voľno</span></div>
       <div class="menu-card" onclick="openSection('teamSection','Správa tímu','')"><span class="tq">🛡️</span><span class="tt">Členovia tímu</span></div>
+      <div class="menu-card admin-only" onclick="openSection('vseSection','Prístup pre VSE','');vseUi()"><span class="tq">🏢</span><span class="tt">Prístup pre VSE</span></div>
       <div class="menu-card" onclick="openSection('statSection','Štatistika používania','')"><span class="tq">📊</span><span class="tt">Štatistika používania</span></div>
       <div class="menu-card" onclick="openSection('ponukySection','Cenové ponuky','')"><span class="tq">💶</span><span class="tt">Ponuky</span></div>
       <div class="menu-card admin-only" onclick="openWorkStat()"><span class="tq">📈</span><span class="tt">Zákazky a hodiny</span></div>
@@ -7160,6 +7323,11 @@ function auAlertShow(){
     <button class="back-btn" onclick="goBack()">‹ Späť</button>
     <h2>Štatistika používania</h2>
     <div id="statBody"></div>
+  </div>
+  <div id="vseSection" class="section-content">
+    <button class="back-btn" onclick="goBack()">‹ Späť</button>
+    <h2>🏢 Prístup pre VSE</h2>
+    <div id="vseBody"></div>
   </div>
   <div id="teamSection" class="section-content">
     <button class="back-btn" onclick="goBack()">‹ Späť</button>
