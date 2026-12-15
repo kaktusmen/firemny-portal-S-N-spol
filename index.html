@@ -943,7 +943,7 @@ function start(){
       if(CORE.indexOf(c)>-1)setStatus(true);
       if(!(s.metadata&&s.metadata.fromCache))nfyLoaded[c]=true;
       render();nfyTry();if(c==='spravy')msgNew();
-    },function(e){window._fsErr=(e&&(e.code||e.message))||'neznáma';if(CORE.indexOf(c)>-1)setStatus(false)});
+    },function(e){window._fsErr=c+': '+((e&&(e.code||''))||'')+' '+((e&&e.message)||'');try{console.error('Firestore',c,e)}catch(x){}if(CORE.indexOf(c)>-1)setStatus(false)});
   });
 }
 function recLabel(c,o,id){
@@ -5327,7 +5327,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-15.242';
+var APP_VERSION='2026-12-15.243';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -6523,7 +6523,7 @@ window.onload=function(){
  var rb=document.getElementById('remHdrBadge');if(rb){var n=0;try{var t0=ymd(new Date());n=me?remMineAll().filter(function(r){return !r.done&&r.date<=t0}).length:0}catch(e){}rb.style.display=n?'block':'none';rb.textContent=n}
  var ob=document.getElementById('oldKeyBtn');if(ob){var ok='';try{ok=localStorage.getItem('portal_oldkey')||''}catch(e){}ob.style.display=ok&&ok!==KEY?'':'none'}
  var d=document.getElementById('syncDot');if(!d){d=document.createElement('div');d.id='syncDot';document.body.appendChild(d)}
- var bad=sb.className.indexOf('bad')>-1,st=document.getElementById('st').textContent;d.textContent=st.indexOf('Offline')>-1?'📴 Offline':'🔴 Bez spojenia'+(window._fsErr?' ['+String(window._fsErr).slice(0,40)+']':'');d.className=bad||st.indexOf('Offline')>-1?'on':''}
+ var bad=sb.className.indexOf('bad')>-1,st=document.getElementById('st').textContent;d.textContent=st.indexOf('Offline')>-1?'📴 Offline':'🔴 Bez spojenia'+(window._fsErr?' ['+String(window._fsErr).slice(0,90)+']':'');d.className=bad||st.indexOf('Offline')>-1?'on':''}
  setInterval(mv,700);mv()})();
 
 /* ===== Prihlasovacia obrazovka a profil ===== */
