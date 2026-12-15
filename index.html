@@ -5327,7 +5327,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-15.244';
+var APP_VERSION='2026-12-15.245';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -6372,7 +6372,7 @@ function klSync(manual){
       klLast=new Date().toLocaleString('sk-SK')+' · '+items.length+' záznamov, zmenených '+nw;
       klBusy=false;if(manual)toast('✅ VSE synchronizované');var b=$('vseLast');if(b)b.textContent=klLast;
     });
-  }).catch(function(){klBusy=false;if(manual)toast('Synchronizácia zlyhala, skús znova')});
+  }).catch(function(e){klBusy=false;try{console.error('VSE sync',e)}catch(x){}if(manual)toast('Synchronizácia zlyhala: '+String((e&&(e.code||e.message))||e).slice(0,120))});
 }
 function klWipe(key){
   var ref=function(n){return fs.collection('portals').doc(key).collection(n)};
