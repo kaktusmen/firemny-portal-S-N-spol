@@ -4589,26 +4589,26 @@ function showEvent(type,id,view){
   }
   var h=((type==='montaze'||type==='obhliadky')&&needsAck(o)?'<button class="action-btn" style="background:#16a34a" onclick="ackItem(\''+type+'\',\''+esc(o.id)+'\')">👍 Beriem na vedomie'+(o.chg?' (zmenený termín/tím)':'')+'</button>':'')+info+readInfo(type,o)+((type==='montaze')?waJobBtns(o):'')+(typeof stB!=='undefined'?stB:'')+(type==='montaze'?fotoSection(o):'')+(info?'<div class="modal-sep"></div>':'')+
     (c?clientDetail(c):(type==='obhliadky'?'':'<div class="modal-row">Karta klienta sa nenašla.</div>'))+
-    (type==='obhliadky'?fotoSection(o):'')+'<div class="modal-actions">'+(lastDay?'<button class="btn-delete" style="background:#0d9488" onclick="openDay(\''+lastDay+'\')">⬅ Späť na deň</button>':'')+(typeof edO!=='undefined'?edO:'')+chgBtns(type,o)+(c?'<button class="btn-edit" onclick="closeEvent();editClient(\''+esc(c.id)+'\')">Upraviť klienta</button>':'')+
+    (type==='obhliadky'?podSection(o)+fotoSection(o):'')+'<div class="modal-actions">'+(lastDay?'<button class="btn-delete" style="background:#0d9488" onclick="openDay(\''+lastDay+'\')">⬅ Späť na deň</button>':'')+(typeof edO!=='undefined'?edO:'')+chgBtns(type,o)+(c?'<button class="btn-edit" onclick="closeEvent();editClient(\''+esc(c.id)+'\')">Upraviť klienta</button>':'')+
     '<button class="btn-delete" style="background:#64748b" onclick="closeEvent()">Zavrieť</button></div>';
   if(type==='montaze'){
     var oq="'"+esc(o.id)+"'",bk='<div class="modal-actions"><button class="btn-delete" style="background:#64748b" onclick="showEvent(\'montaze\','+oq+')">‹ Späť</button></div>';
     var nF=(o.fotky&&o.fotky.length)||(o.fotoCount)||0;
     var bt=function(ic,l,v,bg){return '<button class="btn-edit" style="background:'+bg+';width:100%;margin:4px 0;text-align:left;padding:11px 14px;display:flex;justify-content:space-between" onclick="'+v+'"><span>'+ic+' '+l+'</span><span>›</span></button>'};
-    if(view==='foto'){h='<h3>📸 Fotky – '+esc(o.clientName||o.title||'')+'</h3>'+fotoSection(o)+bk}
+    if(view==='foto'){h='<h3>📸 Fotky a pôdorys – '+esc(o.clientName||o.title||'')+'</h3>'+podRoSection(o)+fotoSection(o)+bk}
     else if(view==='edit'){h='<h3>✏️ Úpravy a protokol</h3>'+waJobBtns(o)+'<div class="modal-actions" style="flex-wrap:wrap">'+edO.replace('<button class="btn-edit" style="background:#0d9488" onclick="showJob(\''+esc(o.id)+'\')">📋 Otvoriť zákazku</button>','')+'</div>'+bk}
     else{h=((needsAck(o))?'<button class="action-btn" style="background:#16a34a" onclick="ackItem(\'montaze\','+oq+')">👍 Beriem na vedomie'+(o.chg?' (zmenený termín/tím)':'')+'</button>':'')+info+readInfo(type,o)+(typeof stB!=='undefined'?stB:'')+
       (function(){var ph=jobPhone(o);return '<div class="dr-q" style="margin-top:8px">'+(ph?'<a href="tel:'+esc(ph)+'">📞 Zavolať</a>':'')+navBtn(o)+'</div>'})()+
       (o.draft&&isAdmin()?'<div class="modal-row" style="background:rgba(124,58,237,.12);border-radius:12px;padding:10px 12px;margin-top:8px">📝 <b>Návrh</b> – vidí ho len správca. Doplň termín a tím a potom ho zverejni.</div><button class="action-btn" style="background:#16a34a" onclick="publishJob('+oq+')">🚀 Zverejniť zákazku</button>':'')+
       '<div style="margin-top:10px"><button class="action-btn" style="background:#0d9488" onclick="showJob('+oq+')">📋 Otvoriť zákazku</button>'+
-      bt('📸','Fotky',"showEvent('montaze',"+oq+",'foto')",'#2563eb')+
+      bt('📸','Fotky a pôdorys',"showEvent('montaze',"+oq+",'foto')",'#2563eb')+
       (c?bt('📇','Karta klienta',"clientCard('"+esc(c.id)+"')",'#7c3aed'):'')+
       bt('✏️','Úpravy, tím, protokol',"showEvent('montaze',"+oq+",'edit')",'#475569')+'</div>'+
       '<div class="modal-actions">'+(lastDay?'<button class="btn-delete" style="background:#0d9488" onclick="openDay(\''+lastDay+'\')">⬅ Späť na deň</button>':'')+'<button class="btn-delete" style="background:#64748b" onclick="closeEvent()">Zavrieť</button></div>'}
   }
   if(!view||view==='edit'){var lb=lateBox(type,o);if(lb){var hp=h.indexOf('</h3>');h=hp>-1?h.slice(0,hp+5)+lb+h.slice(hp+5):lb+h}}
   $('eventModalBody').innerHTML=h;$('eventModal').style.display='flex';
-  if(type==='montaze'||type==='obhliadky')fotoLoad(o.id);
+  if(type==='montaze'){fotoLoad(o.id);podRoLoad(o)}else if(type==='obhliadky'){fotoLoad(o.id);podLoad(o.id)}
 }
 /* ===== Pripomienky ===== */
 var remShown={};
@@ -5023,7 +5023,7 @@ function showJob(id,step){
     '<h3 style="margin:6px 0">Krok '+step+'/'+st.length+' · '+((jobShort(m)&&JSN_S[key])||JSN[key])+'</h3>';
   if(key==='arrive'){
     if(needsAck(m))h+='<button class="action-btn" style="background:#16a34a" onclick="ackJob(\''+esc(id)+'\')">👍 Beriem na vedomie'+(m.chg?' (zmenený termín/tím)':'')+'</button>';
-    h+=readInfo('montaze',m);
+    h+=readInfo('montaze',m)+podRoSection(m);
     h+='<div class="modal-actions" style="flex-wrap:wrap;margin:6px 0">'+
       (ph?'<a class="btn-edit" style="background:#16a34a;text-decoration:none" href="tel:'+esc(ph)+'">📞 Zavolať</a><a class="btn-edit" style="background:#2563eb;text-decoration:none" href="sms:'+esc(ph)+'">💬 SMS</a>':'')+
       (ad?'<a class="btn-edit" style="background:#0d9488;text-decoration:none" data-nj="'+esc(id)+'" target="_blank" rel="noopener" href="'+esc(navUrl(ad))+'">🧭 Navigovať</a>':'')+'</div>'+
@@ -5049,7 +5049,7 @@ function showJob(id,step){
   }else if(key==='check'){
     h+=CHECK.map(function(l,i){return '<label style="display:flex;align-items:center;padding:10px 0"><input type="checkbox" class="chk" value="'+i+'"'+((m.checklist||[]).indexOf(l)>-1?' checked':'')+'>'+esc(l)+'</label>'}).join('');
   }else if(key==='photos'){
-    h+=fotoSection(m);
+    h+=podRoSection(m)+fotoSection(m);
   }else if(key==='sign'){
     if(jobSigPh===null)jobSigPh=(sigOk(m.podpisT)&&!sigOk(m.podpisZ))?'z':'t';
     var pc=jobSigPh==='z'?'sigZ':'sigT';
@@ -5072,7 +5072,8 @@ function showJob(id,step){
   $('eventModalBody').innerHTML=h;$('eventModal').style.display='flex';
   try{$('eventModalBody').scrollTop=0;$('eventModalBody').parentNode.scrollTop=0}catch(e){}
   if(key==='devs')initIny($('eventModalBody'));
-  if(key==='photos')fotoLoad(id);
+  if(key==='photos'){fotoLoad(id);podRoLoad(m)}
+  if(key==='arrive')podRoLoad(m);
   if(key==='sign'){var cv=$(jobSigPh==='z'?'sigZ':'sigT');cv.width=Math.max(300,cv.clientWidth*2);cv.height=Math.max(300,cv.clientHeight*2);initPad(cv.id,jobSigPh==='z'?m.podpisZ:m.podpisT)}
   else jobSigPh=null;
 }
@@ -5327,7 +5328,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-15.245';
+var APP_VERSION='2026-12-15.247';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -6157,9 +6158,9 @@ function fotoSection(m){
 function fotoRender(mid){
   var g=document.getElementById('fGrid');if(!g||g.getAttribute('data-mid')!==mid)return;
   var a=fotoCache[mid]||[];
-  document.getElementById('fCnt').textContent='('+a.length+'/'+FOTO_MAX+')';
+  document.getElementById('fCnt').textContent=KLMODE?'('+a.length+')':'('+a.length+'/'+FOTO_MAX+')';
   g.innerHTML=a.length?a.map(function(f){
-    var can=isAdmin()||f.byId===me;
+    var can=!KLMODE&&(isAdmin()||f.byId===me);
     return '<div class="foto"><img src="'+f.data+'" onclick="fotoView(\''+esc(mid)+'\',\''+esc(f.id)+'\')" alt="fotka">'+(can?'<button class="foto-x" onclick="fotoDel(\''+esc(mid)+'\',\''+esc(f.id)+'\')">×</button>':'')+'</div>';
   }).join(''):'<div class="td-none" style="grid-column:1/-1">Zatiaľ žiadne fotky.</div>';
 }
@@ -6195,6 +6196,75 @@ function fotoDel(mid,id){
   col('fotky').doc(id).delete().catch(function(){toast('Mazanie zlyhalo')});
   fotoCache[mid]=(fotoCache[mid]||[]).filter(function(f){return f.id!==id});
   fotoRender(mid);fotoCount(mid);
+}
+/* ---------- Pôdorys ---------- */
+var POD_MAX=3;
+function podKey(mid){return 'pod_'+mid}
+function podSection(m){
+  var id=esc(m.id);
+  return '<div class="modal-sep"></div><div class="modal-row"><strong>📐 Pôdorys montáže</strong> <small id="pCnt" style="color:#8e8e93"></small></div><div id="pGrid" class="foto-grid" data-mid="'+id+'"><div class="td-none">Načítavam…</div></div>'+
+    '<label class="btn-edit foto-add" style="background:#0d9488">➕ Pridať pôdorys<input type="file" accept="image/*" multiple style="display:none" onchange="podAdd(\''+id+'\',this)"></label>';
+}
+function podRender(mid){
+  var g=document.getElementById('pGrid');if(!g||g.getAttribute('data-mid')!==mid)return;
+  var k=podKey(mid),a=fotoCache[k]||[],c=document.getElementById('pCnt');
+  if(c)c.textContent=KLMODE?'('+a.length+')':'('+a.length+'/'+POD_MAX+')';
+  g.innerHTML=a.length?a.map(function(f){
+    var can=!KLMODE&&(isAdmin()||f.byId===me);
+    return '<div class="foto"><img src="'+f.data+'" onclick="fotoView(\''+esc(k)+'\',\''+esc(f.id)+'\')" alt="pôdorys">'+(can?'<button class="foto-x" onclick="podDel(\''+esc(mid)+'\',\''+esc(f.id)+'\')">×</button>':'')+'</div>';
+  }).join(''):'<div class="td-none" style="grid-column:1/-1">Zatiaľ žiadny pôdorys.</div>';
+}
+function podLoad(mid){
+  fotoGet(podKey(mid)).then(function(){podRender(mid)}).catch(function(){
+    var g=document.getElementById('pGrid');if(g)g.innerHTML='<div class="td-none" style="grid-column:1/-1">Pôdorys sa nepodarilo načítať.</div>';
+  });
+}
+function podCount(mid){
+  var n=(fotoCache[podKey(mid)]||[]).length,cn=findById('montaze',mid)?'montaze':'obhliadky',m=findById(cn,mid);if(m)m.podN=n;
+  col(cn).doc(mid).update({podN:n}).catch(function(){});
+}
+function obhOf(m){
+  var c=[];
+  if(m.obhId){var x=findById('obhliadky',m.obhId);if(x)c.push(x)}
+  if(m.clientId)dbData.obhliadky.filter(function(o){return o.klientId===m.clientId&&o.id!==m.obhId}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'')}).forEach(function(o){c.push(o)});
+  return c.filter(function(o){return (o.podN||0)>0})[0]||null;
+}
+function podRoSection(m){
+  var o=obhOf(m);if(!o)return '';
+  return '<div class="modal-sep"></div><div class="modal-row"><strong>📐 Pôdorys z obhliadky</strong></div><div id="rGrid" class="foto-grid" data-mid="'+esc(o.id)+'"><div class="td-none">Načítavam…</div></div>';
+}
+function podRoLoad(m){
+  var o=obhOf(m);if(!o)return;var k=podKey(o.id);
+  fotoGet(k).then(function(a){
+    var g=document.getElementById('rGrid');if(!g||g.getAttribute('data-mid')!==o.id)return;
+    g.innerHTML=a.length?a.map(function(f){return '<div class="foto"><img src="'+f.data+'" onclick="fotoView(\''+esc(k)+'\',\''+esc(f.id)+'\')" alt="pôdorys"></div>'}).join(''):'<div class="td-none" style="grid-column:1/-1">Pôdorys sa nenašiel.</div>';
+  }).catch(function(){var g=document.getElementById('rGrid');if(g)g.innerHTML='<div class="td-none" style="grid-column:1/-1">Pôdorys sa nepodarilo načítať.</div>'});
+}
+function podAdd(mid,inp){
+  var files=Array.prototype.slice.call(inp.files||[]);inp.value='';
+  if(!files.length)return;
+  var k=podKey(mid);
+  fotoGet(k).then(function(arr){
+    var room=POD_MAX-arr.length;
+    if(room<=0){toast('Maximum '+POD_MAX+' pôdorysy');return}
+    if(files.length>room){toast('Pridám len '+room+' (limit '+POD_MAX+')');files=files.slice(0,room)}
+    toast('Spracúvam pôdorys…');
+    var mm=me?findById('members',me):null;
+    return files.reduce(function(p,f){
+      return p.then(function(){return fotoCompress(f)}).then(function(data){
+        var ref=col('fotky').doc(),o={mid:k,ts:Date.now(),by:mm?mm.name:'',byId:me||'',data:data};
+        ref.set(o).catch(function(){toast('Pôdorys sa nepodarilo uložiť')});
+        o.id=ref.id;arr.push(o);podRender(mid);
+      }).catch(function(){toast('Obrázok sa nepodarilo spracovať')});
+    },Promise.resolve()).then(function(){podCount(mid);logAct('pridal pôdorys',findById('montaze',mid)?'montaze':'obhliadky',(findById('montaze',mid)||{}).title||onm(findById('obhliadky',mid)||{}));toast('Pôdorys pridaný')});
+  }).catch(function(){toast('Pôdorys sa nepodarilo načítať')});
+}
+function podDel(mid,id){
+  if(!confirm('Zmazať tento pôdorys?'))return;
+  var k=podKey(mid);
+  col('fotky').doc(id).delete().catch(function(){toast('Mazanie zlyhalo')});
+  fotoCache[k]=(fotoCache[k]||[]).filter(function(f){return f.id!==id});
+  podRender(mid);podCount(mid);
 }
 function fotoView(mid,id){
   var L=fotoCache[mid]||[],k=L.map(function(x){return x.id}).indexOf(id);if(k<0)return;
@@ -6343,28 +6413,29 @@ function klSync(manual){
   klBusy=true;
   var ref=function(n){return fs.collection('portals').doc(c.key).collection(n)};
   var items=[];
-  dbData.obhliadky.forEach(function(o){if(o.big&&o.big===c.big)items.push(['obhliadky',o.id,klObh(o),o.fotoCount||0])});
-  dbData.montaze.forEach(function(m){if(m.big&&m.big===c.big&&!m.draft)items.push(['montaze',m.id,klMon(m),m.fotoCount||0])});
+  dbData.obhliadky.forEach(function(o){if(o.big&&o.big===c.big)items.push(['obhliadky',o.id,klObh(o),o.fotoCount||0,o.podN||0])});
+  dbData.montaze.forEach(function(m){if(m.big&&m.big===c.big&&!m.draft)items.push(['montaze',m.id,klMon(m),m.fotoCount||0,m.podN||0])});
   return Promise.all([ref('obhliadky').get(),ref('montaze').get()]).then(function(r){
     var have={obhliadky:{},montaze:{}},keep={obhliadky:{},montaze:{}},ps=[],nw=0;
     r[0].docs.forEach(function(d){have.obhliadky[d.id]=d.data()});r[1].docs.forEach(function(d){have.montaze[d.id]=d.data()});
     items.forEach(function(it){
-      var cn=it[0],id=it[1],p=it[2],fc=it[3],h=JSON.stringify(p),old=have[cn][id];keep[cn][id]=1;
-      if(old&&old.h===h&&(old.fotoN||0)===fc)return;
+      var cn=it[0],id=it[1],p=it[2],fc=it[3],pn=it[4]||0,h=JSON.stringify(p),old=have[cn][id];keep[cn][id]=1;
+      if(old&&old.h===h&&(old.fotoN||0)===fc&&(old.podN||0)===pn)return;
       nw++;
-      var oldIds=(old&&old.fotoIds)||[];
-      var pr=((!old&&!fc)||(old&&(old.fotoN||0)===fc))?Promise.resolve(oldIds):
-        fotoGet(id).then(function(arr){
+      var phs=function(key,oldIds,oldN,n){
+        if((!old&&!n)||(old&&oldN===n))return Promise.resolve(oldIds);
+        return fotoGet(key).then(function(arr){
           var ids=arr.map(function(f){return f.id}),q=[];
-          arr.forEach(function(f){if(oldIds.indexOf(f.id)<0)q.push(ref('fotky').doc(f.id).set({mid:id,ts:f.ts||0,data:f.data}))});
+          arr.forEach(function(f){if(oldIds.indexOf(f.id)<0)q.push(ref('fotky').doc(f.id).set({mid:key,ts:f.ts||0,data:f.data}))});
           oldIds.forEach(function(x){if(ids.indexOf(x)<0)q.push(ref('fotky').doc(x).delete())});
           return Promise.all(q).then(function(){return ids});
         });
-      ps.push(pr.then(function(ids){var o=Object.assign({},p);o.h=h;o.fotoN=fc;o.fotoIds=ids;o.ts=Date.now();return ref(cn).doc(id).set(o)}));
+      };
+      ps.push(Promise.all([phs(id,(old&&old.fotoIds)||[],old?(old.fotoN||0):0,fc),phs('pod_'+id,(old&&old.podIds)||[],old?(old.podN||0):0,pn)]).then(function(r){var o=Object.assign({},p);o.h=h;o.fotoN=fc;o.fotoIds=r[0];o.podN=pn;o.podIds=r[1];o.ts=Date.now();return ref(cn).doc(id).set(o)}));
     });
     ['obhliadky','montaze'].forEach(function(cn){Object.keys(have[cn]).forEach(function(id){
       if(keep[cn][id])return;
-      (have[cn][id].fotoIds||[]).forEach(function(x){ps.push(ref('fotky').doc(x).delete())});
+      (have[cn][id].fotoIds||[]).concat(have[cn][id].podIds||[]).forEach(function(x){ps.push(ref('fotky').doc(x).delete())});
       ps.push(ref(cn).doc(id).delete());
     })});
     ps.push(ref('nastavenia').doc('meta').set({vse:true,big:c.big,ts:Date.now()}));
@@ -6453,8 +6524,8 @@ function klRender(){
       rows+=r('Vonkajšia jednotka',d.vo?'S/N '+d.vo:'');
     });
     s.innerHTML=head+'<div class="kl-body"><button class="kl-back" onclick="klSet(klTab)">‹ Späť</button><h2>'+esc(x.title)+'</h2><div class="kl-tag">'+(isOb?'🔍 Obhliadka':'🔧 Montáž')+'</div>'+rows+
-      '<div class="kl-h">📷 Fotky <small id="fCnt"></small></div><div id="fGrid" class="foto-grid" data-mid="'+esc(x.id)+'"><div class="td-none">Načítavam…</div></div></div>';
-    fotoLoad(x.id);
+      ((x.podN||0)?'<div class="kl-h">📐 Pôdorys <small id="pCnt"></small></div><div id="pGrid" class="foto-grid" data-mid="'+esc(x.id)+'"><div class="td-none">Načítavam…</div></div>':'')+'<div class="kl-h">📷 Fotky <small id="fCnt"></small></div><div id="fGrid" class="foto-grid" data-mid="'+esc(x.id)+'"><div class="td-none">Načítavam…</div></div></div>';
+    fotoLoad(x.id);if(x.podN)podLoad(x.id);
     return;
   }
   var q=norm((document.getElementById('klQ')||{}).value||''),L=(klTab==='ob'?ob:mo).filter(function(z){return !q||norm([z.title,z.address,z.date].join(' ')).indexOf(q)>-1});
