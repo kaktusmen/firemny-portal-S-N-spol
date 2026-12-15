@@ -5327,7 +5327,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-15.241';
+var APP_VERSION='2026-12-15.242';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -6367,7 +6367,7 @@ function klSync(manual){
       (have[cn][id].fotoIds||[]).forEach(function(x){ps.push(ref('fotky').doc(x).delete())});
       ps.push(ref(cn).doc(id).delete());
     })});
-    ps.push(ref('nastavenia').doc('meta').set({vse:true,big:c.big,ts:Date.now()}));ps.push(fs.collection('portals').doc(c.key).set({vse:true,ts:Date.now()},{merge:true}));
+    ps.push(ref('nastavenia').doc('meta').set({vse:true,big:c.big,ts:Date.now()}));
     return Promise.all(ps).then(function(){
       klLast=new Date().toLocaleString('sk-SK')+' · '+items.length+' záznamov, zmenených '+nw;
       klBusy=false;if(manual)toast('✅ VSE synchronizované');var b=$('vseLast');if(b)b.textContent=klLast;
