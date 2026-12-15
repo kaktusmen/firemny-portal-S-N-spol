@@ -912,7 +912,10 @@ function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clear
 // ---------- Kľúč z odkazu ----------
 function getKey(){
   var m=location.hash.match(/k=([A-Za-z0-9_-]+)/);
-  if(m){try{localStorage.setItem('portal_key',m[1]);localStorage.removeItem('portal_vse')}catch(e){}history.replaceState(null,'',location.pathname+location.search);return m[1]}
+  if(m){try{var pk=localStorage.getItem('portal_key');
+    if(pk&&pk!==m[1]&&!confirm('Tento odkaz prepne apku na INÝ portál (napr. prístup pre klienta). Tvoje údaje v tomto zariadení sa tým prestanú zobrazovať.\n\nNaozaj prepnúť?')){history.replaceState(null,'',location.pathname+location.search);return pk}
+    if(pk&&pk!==m[1])localStorage.setItem('portal_key_prev',pk);
+    localStorage.setItem('portal_key',m[1]);localStorage.removeItem('portal_vse')}catch(e){}history.replaceState(null,'',location.pathname+location.search);return m[1]}
   try{return localStorage.getItem('portal_key')}catch(e){return null}
 }
 function setKey(){
@@ -928,7 +931,7 @@ function col(c){return fs.collection('portals').doc(KEY).collection(c)}
 function setStatus(ok){
   var off=(typeof navigator!=='undefined'&&navigator.onLine===false);
   $('statusBar').className='status-bar'+((ok||off)?'':' bad');
-  $('st').textContent=off?'📴 Offline – zmeny sa odošlú po pripojení':(ok?'🟢 Synchronizované s databázou':'🔴 Chyba pripojenia (skontrolujte internet alebo odkaz)');
+  $('st').textContent=off?'📴 Offline – zmeny sa odošlú po pripojení':(ok?'🟢 Synchronizované s databázou':'🔴 Chyba pripojenia'+(window._fsErr?' ['+String(window._fsErr).slice(0,60)+']':'')+' (skontrolujte internet alebo odkaz)');
 }
 function inboxCol(){return fs.collection('portals').doc(INBOX).collection('dopyty')}
 function start(){
@@ -940,7 +943,7 @@ function start(){
       if(CORE.indexOf(c)>-1)setStatus(true);
       if(!(s.metadata&&s.metadata.fromCache))nfyLoaded[c]=true;
       render();nfyTry();if(c==='spravy')msgNew();
-    },function(){if(CORE.indexOf(c)>-1)setStatus(false)});
+    },function(e){window._fsErr=(e&&(e.code||e.message))||'neznáma';if(CORE.indexOf(c)>-1)setStatus(false)});
   });
 }
 function recLabel(c,o,id){
@@ -5324,7 +5327,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-15.237';
+var APP_VERSION='2026-12-15.240';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -6364,7 +6367,7 @@ function klSync(manual){
       (have[cn][id].fotoIds||[]).forEach(function(x){ps.push(ref('fotky').doc(x).delete())});
       ps.push(ref(cn).doc(id).delete());
     })});
-    ps.push(ref('nastavenia').doc('meta').set({vse:true,big:c.big,ts:Date.now()}));
+    ps.push(ref('nastavenia').doc('meta').set({vse:true,big:c.big,ts:Date.now()}));ps.push(fs.collection('portals').doc(c.key).set({vse:true,ts:Date.now()},{merge:true}));
     return Promise.all(ps).then(function(){
       klLast=new Date().toLocaleString('sk-SK')+' · '+items.length+' záznamov, zmenených '+nw;
       klBusy=false;if(manual)toast('✅ VSE synchronizované');var b=$('vseLast');if(b)b.textContent=klLast;
@@ -6420,7 +6423,7 @@ function klMeta(){return (dbData.nastavenia||[]).filter(function(x){return x.id=
 function klUpdate(){
   if(!KLMODE){
     var mt=klMeta();
-    if(mt&&!isAdmin()){KLMODE=true;try{localStorage.setItem('portal_vse','1')}catch(e){}}
+    if(mt&&membersReady&&!dbData.members.length){KLMODE=true;try{localStorage.setItem('portal_vse','1')}catch(e){}}
   }
   if(KLMODE){document.body.classList.add('kl');klRender();return}
   klSyncSoon();
