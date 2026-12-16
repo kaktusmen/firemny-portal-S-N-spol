@@ -4814,6 +4814,32 @@ function pomModShow(){
   o.innerHTML='<div style="padding:10px 12px;background:#ecfdf5;border-radius:12px"><b>'+esc(x.znacka)+' '+esc(x.model)+'</b>'+r('Výkon',x.kw?x.kw+' kW':'')+r('Istič',x.istic)+r('Napájací kábel',x.kabel)+r('Prepojenie VJ–VO',x.vjvo)+r('Poznámka',x.pozn)+
     (isAdmin()?'<div class="modal-actions" style="margin-top:8px"><button class="btn-edit" onclick="pomModForm(\''+esc(x.id)+'\')">✏️ Upraviť</button><button class="btn-delete" onclick="pomModDel(\''+esc(x.id)+'\')">🗑 Zmazať</button></div>':'')+'</div>';
 }
+
+function pomModCollect(){
+  var have={},out=[];
+  (dbData.modely||[]).forEach(function(x){have[norm(x.znacka)+'|'+norm(x.model)]=1});
+  dbData.montaze.forEach(function(m){
+    if(m.draft)return;
+    devicesOf(m).forEach(function(d){
+      var zn=String(d.znacka||'').trim();if(!zn)return;
+      var w=zn.split(/\s+/),br=w[0],md=w.slice(1).join(' ');
+      if(!md)md=((d.vnutorneTyp||[]).filter(Boolean)[0])||d.vonkajsiaTyp||'';
+      if(!md)md=(d.typ||'');
+      var k=norm(br)+'|'+norm(md);
+      if(have[k])return;have[k]=1;
+      out.push({znacka:br,model:md,kw:d.kw||'',pozn:'Doplnené z montáží – doplň istič a kábel'});
+    });
+  });
+  return out;
+}
+function pomModImport(){
+  var a=pomModCollect();
+  if(!a.length){toast('Nenašli sa žiadne nové modely');return}
+  var txt=a.slice(0,15).map(function(x){return '• '+x.znacka+' '+x.model+(x.kw?' ('+x.kw+' kW)':'')}).join('\n')+(a.length>15?'\n… a ďalších '+(a.length-15):'');
+  if(!confirm('Nájdených nových modelov: '+a.length+'\n\n'+txt+'\n\nPridať ich do zoznamu? Istič a kábel si potom doplníš pri každom.'))return;
+  a.forEach(function(x){x.ts=Date.now();put('modely',x,null)});
+  toast('Pridaných modelov: '+a.length);setTimeout(pomModInit,600);
+}
 function pomModForm(id){
   var a=(id&&findById('modely',id))||{};
   var dl='<datalist id="pmZnL">'+pomZnList().map(function(k){return '<option value="'+esc(k)+'">'}).join('')+'</datalist>';
@@ -5434,7 +5460,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-15.255';
+var APP_VERSION='2026-12-15.256';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -7537,6 +7563,7 @@ function auAlertShow(){
     <select id="pomMod" class="full-width-input" onchange="pomModShow()"></select>
     <div id="pomModOut" style="margin:8px 0"></div>
     <button type="button" class="action-btn admin-only" onclick="pomModForm('')">➕ Pridať model</button>
+    <button type="button" class="action-btn admin-only" style="margin-top:6px" onclick="pomModImport()">📥 Doplniť modely z našich montáží</button>
     <div class="td-h" style="margin-top:12px">Podľa výkonu (orientačne)</div>
     <input type="text" inputmode="decimal" id="pomKw" oninput="pomKw()" placeholder="Výkon klimatizácie v kW (napr. 3,5)" class="full-width-input">
     <div id="pomKwOut" style="margin:8px 0"></div>
