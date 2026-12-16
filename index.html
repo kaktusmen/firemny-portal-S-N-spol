@@ -1260,7 +1260,7 @@ var V={
   montaze:['montazList','Žiadne montáže.',function(a,b){if(!a.date!==!b.date)return a.date?-1:1;return (b.date||'').localeCompare(a.date||'')||(b.time||'').localeCompare(a.time||'')},function(m){
     if(m.kind)return card('montaze',m,stavPill(m)+srvIcon(m)+esc(m.title||'Servis')+' ('+esc(m.date||'bez dátumu')+(m.time?' '+esc(m.time):'')+')'+techSub(m),
       '<strong>Telefón:</strong> '+telA(m.telefon)+' | <strong>E-mail:</strong> '+mailA(m.email)+'\n'+'<strong>Adresa:</strong> '+mapA({adresa:m.address})+(m.zariadenie?'\n<strong>Zariadenie:</strong> '+esc(m.zariadenie):'')+(m.popis?'\n<strong>Popis poruchy:</strong> '+esc(m.popis):'')+oprBody(m),'editServis',true,listBtns(m));
-    return card('montaze',m,stavPill(m)+srvIcon(m)+esc(m.title||'Montáž')+(m.clientName?' – '+esc(m.clientName):'')+' ('+esc(m.date||'bez dátumu')+(m.time?' '+esc(m.time):'')+')'+techSub(m),
+    return card('montaze',m,stavPill(m)+srvIcon(m)+(druhMulti(m)?esc(druhTxt(m))+': ':'')+esc(m.title||'Montáž')+(m.clientName?' – '+esc(m.clientName):'')+' ('+esc(m.date||'bez dátumu')+(m.time?' '+esc(m.time):'')+')'+techSub(m),
       (deviceSummary(m)?'\n<strong>Zariadenie:</strong> '+esc(deviceSummary(m)):'')+(m.urgent?'\n🚨 Urgentné':''),'editMontaz',true,listBtns(m))}],
   members:['teamList','Žiadni členovia.',function(a,b){return (a.name||'').localeCompare(b.name||'')},function(t){
     return card('members',t,'🛡️ '+esc(t.name||''),'Tel: '+esc(t.telefon||'-')+'\nRola: '+(t.rola==='Správca'?'🛡 Správca'+(t.pwHash?' · 🔑 heslo nastavené':' · ⚠️ bez hesla'):'🔧 Technik'+(t.pinHash?' · 🔢 PIN nastavený':' · ⚠️ bez PIN')),'editMember')}],
@@ -1680,7 +1680,7 @@ function clearMontaz(){
   swapFrom=null;if($('montazSwapBtn')){$('montazSwapBtn').style.display='none';$('montazDelBtn').style.display='none'}
   toggleNewClient(false);if($('mSteps'))mGo(1);
   ['mTitle','mClient','mDate','mTime','mMember','mDod','mTake','mPopis'].forEach(function(i){$(i).value=''});takeChips();$('mWait').checked=false;mWaitUi();$('mDraft').checked=false;$('mDraftBox').style.display=isAdmin()?'flex':'none'
-  renderDevices([emptyDev()]);sv('mBig','');
+  mDruhy=['Montáž'];druhyChips();renderDevices([emptyDev()]);sv('mBig','');
   mTeam=[];renderMontazChips();mObhCur={id:'',text:''};
   $('editingMontazId').value='';$('montazSaveBtn').innerText='Vytvoriť zákazku';$('montazCancelBtn').style.display='none';
 }
@@ -1696,7 +1696,8 @@ function editMontaz(id){
   var cid=m.clientId||'';
   if(!cid&&m.clientName){var f=dbData.clients.filter(function(x){return nm(x).toLowerCase()===m.clientName.toLowerCase()})[0];if(f)cid=f.id}
   $('mClient').value=cid;
-  renderDevices(devicesOf(m).map(function(d){return {typ:d.typ||'',znacka:d.znacka||'',kw:d.kw||'',system:d.system||'',vnutorne:(d.vnutorne&&d.vnutorne.length)?d.vnutorne.slice():[''],vnutorneTyp:(d.vnutorne&&d.vnutorne.length)?(d.vnutorneTyp||[]).concat(d.vnutorne.map(function(){return ''})).slice(0,d.vnutorne.length):[d.typove||''],vonkajsia:d.vonkajsia||'',vonkajsiaTyp:d.vonkajsiaTyp||'',zarukaRoky:d.zarukaRoky||'',chlTyp:d.chlTyp||'',chlKg:d.chlKg||''}}));
+  mDruhy=druhyOf(m).slice();druhyChips();
+  renderDevices(devicesOf(m).map(function(d){return {praca:d.praca||'',typ:d.typ||'',znacka:d.znacka||'',kw:d.kw||'',system:d.system||'',vnutorne:(d.vnutorne&&d.vnutorne.length)?d.vnutorne.slice():[''],vnutorneTyp:(d.vnutorne&&d.vnutorne.length)?(d.vnutorneTyp||[]).concat(d.vnutorne.map(function(){return ''})).slice(0,d.vnutorne.length):[d.typove||''],vonkajsia:d.vonkajsia||'',vonkajsiaTyp:d.vonkajsiaTyp||'',zarukaRoky:d.zarukaRoky||'',chlTyp:d.chlTyp||'',chlKg:d.chlKg||''}}));
   mTeam=(m.memberNames||[]).map(function(n,i){return {id:(m.memberIds&&m.memberIds[i])||'',name:n}});
   $('mMember').value='';renderMontazChips();
   showMS('montaz');mGo(1);
@@ -1720,13 +1721,13 @@ function saveMontaz(){
     if(dup&&confirm('Klient s týmto telefónom už existuje:\n'+nm(dup)+(dup.adresa?' – '+dup.adresa:'')+'\n\nPoužiť existujúceho? (Zrušiť = vytvoriť nového)')){cid=dup.id;cl=dup}
     else{cid=col('clients').doc().id;newName=nc.name;put('clients',nc,cid)}
   }
-  var devs=readDevices().map(function(d){var il=indList(d);return {typ:d.typ,znacka:d.znacka,kw:d.kw||'',system:d.system,vnutorne:il.map(function(x){return x.sn}),vnutorneTyp:il.map(function(x){return x.tp}),vonkajsia:d.vonkajsia,vonkajsiaTyp:d.vonkajsiaTyp,zarukaRoky:d.zarukaRoky,chlTyp:d.chlTyp||'',chlKg:d.chlKg||''}})
+  var devs=readDevices().map(function(d){var il=indList(d);return {praca:mDruhy.length>1?(d.praca||''):'',typ:d.typ,znacka:d.znacka,kw:d.kw||'',system:d.system,vnutorne:il.map(function(x){return x.sn}),vnutorneTyp:il.map(function(x){return x.tp}),vonkajsia:d.vonkajsia,vonkajsiaTyp:d.vonkajsiaTyp,zarukaRoky:d.zarukaRoky,chlTyp:d.chlTyp||'',chlKg:d.chlKg||''}})
     .filter(function(d){return d.typ||d.znacka||d.kw||d.system||d.vnutorne.length||d.vonkajsia||d.vonkajsiaTyp||d.zarukaRoky||d.chlTyp});
   var oldM=eid?findById('montaze',eid):null,stX={};
   if($('mWait').checked){stX={stav:'Čaká na jednotku',dodavka:$('mDod').value||''}}
   else if(oldM&&oldM.stav==='Čaká na jednotku'){stX={stav:$('mDate').value?'Naplánovaná':'Nová',dodavka:''}}
   put('montaze',Object.assign({title:t,clientId:cid||'',clientName:cl?nm(cl):newName,date:$('mDate').value,time:$('mTime').value,big:gv('mBig'),zobrat:$('mTake').value.trim(),popis:$('mPopis').value.trim(),obhId:mObhCur.id||'',obhText:mObhCur.text||'',
-    zariadenia:devs,typ:'',system:'',vnutorne:[],vonkajsia:'',zarukaRoky:'',
+    druhy:mDruhy.slice(),zariadenia:devs,typ:'',system:'',vnutorne:[],vonkajsia:'',zarukaRoky:'',
     memberIds:mTeam.map(function(x){return x.id}),memberNames:mTeam.map(function(x){return x.name}),draft:isAdmin()?!!$('mDraft').checked:false},stX),eid);
   swapDone('montaze');
   var isDr=isAdmin()&&$('mDraft').checked;
@@ -2173,7 +2174,7 @@ function deviceSummary(m){
     if(d.vonkajsia||d.vonkajsiaTyp)p.push('vonkajšia: '+unitStr(d.vonkajsia,d.vonkajsiaTyp));
     if(d.zarukaRoky)p.push('záruka '+d.zarukaRoky+' r.');
     if(chlText(d))p.push('chladivo '+chlText(d));
-    return (a.length>1?'Zariadenie '+(i+1)+': ':'')+p.join(' · ');
+    return (a.length>1?'Zariadenie '+(i+1)+': ':'')+(d.praca?'['+d.praca+'] ':'')+p.join(' · ');
   }).filter(Boolean).join(' | ');
 }
 var TAKE_BASE=['Konzola 420','Konzola 460','Konzola 550','Gumené nohy malé','Gumové nohy veľké','Plastové nohy'];
@@ -2226,7 +2227,7 @@ function clientEvents(c){
   dbData.montaze.forEach(function(m){
     if(!(m.clientId===c.id||(!m.clientId&&norm(m.clientName)===n)))return;
     out.push({d:m.date||'',type:'montaze',id:m.id,color:srvColor(m),
-      label:srvIcon(m)+(m.kind?(m.servisType||'Servis')+(m.stav?' ('+m.stav+')':''):'Montáž'+(m.title?' – '+m.title:'')),
+      label:srvIcon(m)+(m.kind?(m.servisType||'Servis')+(m.stav?' ('+m.stav+')':''):druhTxt(m)+(m.title?' – '+m.title:'')),
       sub:m.kind?[m.zariadenie,m.popis,m.praca].filter(Boolean).join(' · '):deviceSummary(m)});
   });
   dbData.obhliadky.forEach(function(o){
@@ -2768,12 +2769,13 @@ function voiceSaveNew(){
   closeEvent();toast(typ+' vytvorená'+(ex?' (nový klient)':''));
 }
 
-function emptyDev(){return {typ:'',znacka:'',kw:'',system:'',vnutorne:[''],vnutorneTyp:[''],vonkajsia:'',vonkajsiaTyp:'',zarukaRoky:'',chlTyp:'',chlKg:''}}
+function emptyDev(){return {praca:'',typ:'',znacka:'',kw:'',system:'',vnutorne:[''],vnutorneTyp:[''],vonkajsia:'',vonkajsiaTyp:'',zarukaRoky:'',chlTyp:'',chlKg:''}}
 function deviceBlock(d,i,total){
   var multi=norm(d.system||'').indexOf('multi')>-1;
   var ind=(d.vnutorne&&d.vnutorne.length)?d.vnutorne:[''];
   if(!multi)ind=ind.slice(0,1);
   return '<div class="dev-box"><div class="dev-h"><b>Zariadenie '+(i+1)+'</b>'+'<button type="button" class="dev-x" style="color:#dc2626;font-weight:700" onclick="removeDevice('+i+')">× '+(total>1?'Odstrániť':'Vymazať')+'</button>'+'</div>'+
+    (devBoxId()==='mDevices'&&mDruhy.length>1?'<select id="dPr'+i+'"><option value="">-- Druh práce pri tomto zariadení --</option>'+mDruhy.map(function(k){return '<option'+(d.praca===k?' selected':'')+'>'+k+'</option>'}).join('')+'</select>':'')+
     '<select id="dTyp'+i+'" data-iny><option value="">-- Zariadenie --</option><option>Klimatizácia</option><option>Tepelné čerpadlo</option></select>'+
     '<select id="dSys'+i+'" data-iny onchange="devRefresh()"><option value="">-- Split / Multisplit --</option><option>Split</option><option>Multisplit</option></select>'+
     '<div class="dev-row" style="margin-bottom:8px"><input type="text" id="dZn'+i+'" value="'+esc(d.znacka||'')+'" placeholder="Značka a model (napr. Daikin Perfera)"></div>'+
@@ -2790,7 +2792,7 @@ function deviceBlock(d,i,total){
 function readDevices(){
   var out=[],i=0;
   while($('dTyp'+i)){
-    out.push({typ:gv('dTyp'+i),znacka:($('dZn'+i)?$('dZn'+i).value.trim():''),kw:($('dKw'+i)?$('dKw'+i).value.trim():''),system:gv('dSys'+i),
+    out.push({praca:$('dPr'+i)?$('dPr'+i).value:'',typ:gv('dTyp'+i),znacka:($('dZn'+i)?$('dZn'+i).value.trim():''),kw:($('dKw'+i)?$('dKw'+i).value.trim():''),system:gv('dSys'+i),
       vnutorne:Array.prototype.map.call(document.querySelectorAll('#'+devBoxId()+' input.dInd[data-d="'+i+'"]'),function(x){return x.value.trim()}),
       vnutorneTyp:Array.prototype.map.call(document.querySelectorAll('#'+devBoxId()+' input.dIndT[data-d="'+i+'"]'),function(x){return x.value.trim()}),
       vonkajsia:$('dOut'+i).value.trim(),vonkajsiaTyp:$('dOutT'+i).value.trim(),zarukaRoky:gv('dZar'+i),chlTyp:gv('dChT'+i),chlKg:$('dChK'+i).value.trim()});
@@ -3733,7 +3735,7 @@ function phCsv(){
   dbData.montaze.forEach(function(m){
     if(String(m.date||'').indexOf(pre)!==0)return;
     var c=clientOfMontaz(m);
-    rows.push([m.date,m.time||'',m.kind?(m.servisType||'Servis'):'Montáž',m.title||'',m.clientName||'',m.address||(c?clientAddr(c):''),m.telefon||(c&&c.telefon)||'',(m.memberNames||[]).join(', '),m.stav||'Nová',m.big||'',m.faktStav||'',m.faktCislo||'',deviceSummary(m),m.poznTech||'']);
+    rows.push([m.date,m.time||'',m.kind?(m.servisType||'Servis'):druhTxt(m),m.title||'',m.clientName||'',m.address||(c?clientAddr(c):''),m.telefon||(c&&c.telefon)||'',(m.memberNames||[]).join(', '),m.stav||'Nová',m.big||'',m.faktStav||'',m.faktCislo||'',deviceSummary(m),m.poznTech||'']);
   });
   dbData.obhliadky.forEach(function(o){
     if(String(o.date||'').indexOf(pre)!==0)return;
@@ -4186,7 +4188,7 @@ function statsCsv(){
   var q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'};
   var lines=[['Dátum','Typ','Klient','Názov','Stav','Technici','Cena s DPH (€)'].map(q).join(';')];
   dbData.montaze.filter(function(m){return (m.date||'').indexOf(mo)===0}).sort(function(a,b){return (a.date||'').localeCompare(b.date||'')}).forEach(function(m){
-    lines.push([fmtD(m.date),m.kind?m.servisType:'Montáž',m.clientName||'',m.title||'',m.stav||'',(m.memberNames||[]).join(', '),m.cena||''].map(q).join(';'));
+    lines.push([fmtD(m.date),m.kind?m.servisType:druhTxt(m),m.clientName||'',m.title||'',m.stav||'',(m.memberNames||[]).join(', '),m.cena||''].map(q).join(';'));
   });
   lines.push('');lines.push(['Chladivo – dátum','Klient','Adresa','Typ','kg','Dôvod','Doplnil'].map(q).join(';'));
   dbData.chladivo.filter(function(r){return (r.date||'').indexOf(mo)===0}).sort(function(a,b){return (a.date||'').localeCompare(b.date||'')}).forEach(function(r){
@@ -4777,6 +4779,17 @@ function remOpenToast(){
 }
 function closeEvent(){remFar=false;lastDay=null;DEVBOX='mDevices';qeCtx=null;try{if(vRec){vRec.onend=null;vRec.abort()}}catch(e){}vRec=null;try{$('eventModalBody').removeAttribute('data-remedit');$('eventModalBody').removeAttribute('data-rem');$('eventModalBody').removeAttribute('data-msgq')}catch(e){}$('eventModal').style.display='none'}
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeEvent()});
+var DRUHY=['Montáž','Prekládka','Oprava','Čistenie','Servis','Demontáž'];
+var mDruhy=['Montáž'];
+function druhyOf(m){return (m.druhy&&m.druhy.length)?m.druhy:['Montáž']}
+function druhMulti(m){var d=druhyOf(m);return d.length>1||d[0]!=='Montáž'}
+function druhTxt(m){return druhyOf(m).join(' + ')}
+function druhyChips(){var b=$('mDruhyBox');if(!b)return;
+  b.innerHTML=DRUHY.map(function(k){var on=mDruhy.indexOf(k)>-1;return '<button type="button" class="btn-edit" style="background:'+(on?'#0d9488':'#e2e8f0')+';color:'+(on?'#fff':'#334155')+';margin:0" onclick="druhToggle(\''+k+'\')">'+(on?'✓ ':'')+k+'</button>'}).join('')}
+function druhToggle(k){var i=mDruhy.indexOf(k);
+  if(i>-1){if(mDruhy.length<2){toast('Aspoň jeden druh práce musí zostať');return}mDruhy.splice(i,1)}
+  else{mDruhy.push(k);mDruhy.sort(function(a,b){return DRUHY.indexOf(a)-DRUHY.indexOf(b)})}
+  druhyChips();devRefresh()}
 function srvIcon(m){if(m.stav==='Hotová')return '✅ ';if(m.urgent)return '🚨 ';if(!m.kind)return '🔧 ';return m.servisType==='Oprava'?'🔨 ':'🧹 '}
 function srvColor(m){if(m.stav==='Hotová')return '#94a3b8';if(m.urgent)return '#b91c1c';if(m.stav==='Prebieha')return '#ca8a04';if(!m.kind)return '#0d9488';return '#2563eb'}
 function warrantyInfo(c){
@@ -4828,7 +4841,7 @@ function oprRows(o){
 function markDone(id){
   col('montaze').doc(id).update({stav:'Hotová'}).then(function(){toast('Oprava označená ako hotová')}).catch(function(){toast('Nepodarilo sa uložiť')});
 }
-function protocolTitle(m){return m.kind?'Servisný protokol – '+(m.servisType||'Servis'):'Protokol o montáži'}
+function protocolTitle(m){return m.kind?'Servisný protokol – '+(m.servisType||'Servis'):(druhMulti(m)?'Protokol – '+druhTxt(m):'Protokol o montáži')}
 var CHECK=['Vákuovanie potrubia','Skúška tesnosti (únik)','Funkčná skúška – chladenie','Funkčná skúška – kúrenie','Odvod kondenzátu odskúšaný','Zákazník zaškolený / odovzdaná dokumentácia'];
 function protNo(m){return (m.kind?'SP-':'MP-')+(m.date||'').replace(/-/g,'')+'-'+String(m.id||'').slice(0,4).toUpperCase()}
 function protocolRows(m){
@@ -4853,7 +4866,7 @@ function protocolRows(m){
     devRows.push(['Zariadenie',m.zariadenie||(c?clientDevice(c):'')]);
     devRows.push(['Záruka',c?warrantyInfo(c).t:'']);
   }
-  return [['Klient',m.clientName||(c?nm(c):'')],['Adresa',addr],['Telefón',tel],['E-mail',mail],['Typ',isM?'Montáž':(m.servisType||'Servis')],
+  return [['Klient',m.clientName||(c?nm(c):'')],['Adresa',addr],['Telefón',tel],['E-mail',mail],['Typ',isM?druhTxt(m):(m.servisType||'Servis')],
     ['Názov',isM?m.title:''],['Stav',m.stav?m.stav+(m.urgent?' (urgentné)':''):''],
     ['Dátum',(m.date?fmtD(m.date):'')+(m.time?' o '+m.time:'')]].concat(devRows).concat([
     ['Popis poruchy',m.popis],['Vykonaná práca',m.praca],['Použité diely',m.diely],['Čas na mieste',m.hodiny],
@@ -5031,7 +5044,7 @@ function showJob(id,step){
   var key=st[step-1],c=clientOfMontaz(m),ph=jobPhone(m),ad=jobAddr(m),miss=jobMissing(m);
   var nmC=m.clientName||(c?nm(c):'');
   var dots='<div class="jb-steps">'+st.map(function(k,i){return '<span class="'+(i+1===step?'on':(i+1<step?'ok':''))+'" onclick="jobGo(\''+esc(id)+'\','+(i+1)+')">'+(i+1<step?'✓':(i+1))+'</span>'}).join('')+'</div>';
-  var h='<div class="modal-row" style="color:#64748b">'+esc(m.title||m.servisType||'Montáž')+' · 👤 '+esc(nmC||'-')+'</div>'+dots+
+  var h='<div class="modal-row" style="color:#64748b">'+esc((druhMulti(m)?druhTxt(m)+': ':'')+(m.title||m.servisType||'Montáž'))+' · 👤 '+esc(nmC||'-')+'</div>'+dots+
     '<div class="jb-lbls">'+st.map(function(k,i){return '<span class="'+(i+1===step?'on':'')+'">'+((jobShort(m)&&JSN_S[k])||JSN[k])+'</span>'}).join('')+'</div><div class="pbar" style="margin:0 0 6px"><i style="width:'+Math.round((step-1)*100/Math.max(1,st.length-1))+'%"></i></div>'+
     '<h3 style="margin:6px 0">Krok '+step+'/'+st.length+' · '+((jobShort(m)&&JSN_S[key])||JSN[key])+'</h3>';
   if(key==='arrive'){
@@ -5142,7 +5155,7 @@ function renderZakazky(){
     .sort(function(x,y){var c=(x.date||'9999').localeCompare(y.date||'9999')||(x.time||'').localeCompare(y.time||'');return fv==='done'?-c:c});
   el.innerHTML=rows.length?rows.map(function(m){
     var done=m.stav==='Hotová',mi=done?[]:jobMissing(m);
-    var kind=!m.kind?'Montáž':(m.servisType||'Servis');
+    var kind=!m.kind?druhTxt(m):(m.servisType||'Servis');
     var na=done?[]:zkNoAck(m),soonD=m.date&&m.date<=ymd(new Date(Date.now()+86400000));
     var rem=na.length?'<span class="ackrem" onclick="event.stopPropagation()" style="display:block;margin-top:4px">⏳ <b style="color:'+(soonD?'#dc2626':'#ca8a04')+'">nepotvrdil: '+na.map(function(x){return esc(x.name||'')}).join(', ')+'</b>'+(m.chgAt||m.createdAt?' · '+Math.max(0,Math.round((Date.now()-(m.chgAt||m.createdAt))/3600000))+' h':'')+' '+na.map(function(x){return waBtn(x,'Pripomienka: potvrď v apke zákazku '+(m.title||kind)+(m.date?' ('+fmtD(m.date)+(m.time?' '+m.time:'')+')':'')+'.')}).join('')+'</span>':'';
     return '<div class="day-row" style="border-left-color:'+srvColor(m)+'" onclick="showJob(\''+esc(m.id)+'\')"><b>'+(m.date?esc(fmtD(m.date))+(m.time?' '+esc(m.time):'')+' · ':'')+esc(kind)+' – '+esc(m.clientName||m.title||'')+'</b><span>'+
@@ -5341,7 +5354,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-15.251';
+var APP_VERSION='2026-12-15.252';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -7813,6 +7826,7 @@ function auAlertShow(){
       </div>
       </div>
       <div class="mStep" data-s="2" style="grid-column:1/-1;display:none;gap:10px">
+      <div class="full-width-input"><label class="fl">🛠 Druh práce (môžeš zaškrtnúť viac – jedna zákazka, jeden termín)</label><div id="mDruhyBox" style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0"></div></div>
       <input type="text" id="mTitle" placeholder="Názov montáže (napr. značka a model)" class="full-width-input">
       <label class="fl">Dátum montáže<input type="date" id="mDate"></label>
       <label class="fl">Čas<input type="time" id="mTime"></label>
