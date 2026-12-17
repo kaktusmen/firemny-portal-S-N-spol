@@ -2066,6 +2066,10 @@ function saveSprava(){
 // ---------- Kalendár ----------
 var calMode='month',calWs=null;
 function weekStart(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
+var calSeg='all';try{calSeg=localStorage.getItem('portal_calseg')||'all'}catch(e){}
+function calSegOk(e){return calSeg==='all'||(calSeg==='team'?e.type==='volno':e.type!=='volno')}
+function calEvs(ds){return dayEvents(ds).filter(calSegOk)}
+function setCalSeg(v){calSeg=v;try{localStorage.setItem('portal_calseg',v)}catch(e){}renderCalendar()}
 function setCalMode(m){calMode=m;if(m==='week'&&!calWs)calWs=weekStart(new Date(viewYear,viewMonth,new Date().getMonth()===viewMonth?new Date().getDate():1));renderCalendar()}
 function techF(){if(!isAdmin())return me||'__none';var e=$('calTech');return e?e.value:''}
 function techPass(m){var f=techF();return !f||(m.memberIds||[]).indexOf(f)>-1}
@@ -5472,7 +5476,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-15.259';
+var APP_VERSION='2026-12-15.260';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -6843,12 +6847,12 @@ function dayEvents(ds){
   return out;
 }
 function dotsHtml(ds){
-  var ev=dayEvents(ds),max=4;
+  var ev=calEvs(ds),max=4;
   return ev.slice(0,max).map(function(e){return '<i style="background:'+e.color+'"></i>'}).join('')+(ev.length>max?'<b>+'+(ev.length-max)+'</b>':'');
 }
 function openDay(ds,ev){
   if(ev&&ev.target&&ev.target.closest&&ev.target.closest('.cal-event-card'))return;
-  var evs=dayEvents(ds);
+  var evs=calEvs(ds);
   lastDay=ds;
   var add=function(k,l,bg){return '<button class="btn-edit" style="background:'+bg+'" onclick="addEventOn(\''+k+'\',\''+ds+'\')">'+l+'</button>'};
   $('eventModalBody').innerHTML='<h3>📅 '+esc(fmtD(ds))+'</h3>'+(skHol(ds)?'<div class="modal-row" style="color:#dc2626;font-weight:600">🇸🇰 Štátny sviatok: '+esc(skHol(ds))+'</div>':'')+
@@ -6885,7 +6889,7 @@ function renderWeek(){
   $('calTitle').textContent=calWs.getDate()+'.'+(calWs.getMonth()+1)+'. – '+e.getDate()+'.'+(e.getMonth()+1)+'.'+e.getFullYear();
   for(var i=0;i<7;i++){
     var d=new Date(calWs.getFullYear(),calWs.getMonth(),calWs.getDate()+i),ds=ymd(d);
-    var ev=dayEvents(ds).sort(function(a,b){return (a.time||'99').localeCompare(b.time||'99')});
+    var ev=calEvs(ds).sort(function(a,b){return (a.time||'99').localeCompare(b.time||'99')});
     h+='<div style="margin:8px 0;border:1px solid '+(ds===tds?'#0d9488':'#e2e8f0')+';border-radius:10px;padding:8px;background:#fff"><div style="display:flex;justify-content:space-between;font-weight:bold"><span'+(skHol(ds)?' style="color:#dc2626"':'')+'>'+names[i]+' '+d.getDate()+'.'+(d.getMonth()+1)+'.'+(skHol(ds)?' · '+esc(skHol(ds)):'')+'</span><button class="btn-edit" style="padding:2px 10px" onclick="openDay(\''+ds+'\',event)">＋</button></div>'+
       (ev.map(function(x){return '<div class="day-row" style="border-left-color:'+x.color+'" onclick="showEvent(\''+x.type+'\',\''+esc(x.id)+'\')"><b>'+(x.time?esc(x.time)+' ':'')+esc(x.text)+'</b>'+(x.sub?'<span>'+esc(x.sub)+'</span>':'')+'</div>'}).join('')||'<div class="td-none" style="font-size:.85rem">—</div>')+'</div>';
   }
@@ -7050,6 +7054,7 @@ function skHol(ds){return ds?(skHolidays(+String(ds).slice(0,4))[ds]||''):''}
 function renderCalendar(){
   var g=$('calendarDaysGrid');if(!g)return;
   fillCalTech();
+  [['calSgE','ev'],['calSgT','team'],['calSgA','all']].forEach(function(a){var b=$(a[0]);if(b){var on=calSeg===a[1];b.style.fontWeight=on?'bold':'normal';b.style.background=on?'#0d9488':'';b.style.color=on?'#fff':''}});
   var wk=calMode==='week';
   if($('calWeek')){$('calWeek').style.display=wk?'block':'none';$('calDN').style.display=wk?'none':'';g.style.display=wk?'none':'';
     $('calBtnM').style.fontWeight=wk?'normal':'bold';$('calBtnW').style.fontWeight=wk?'bold':'normal'}
@@ -7061,11 +7066,11 @@ function renderCalendar(){
   for(var i=0;i<first;i++)h+='<div class="calendar-cell empty"></div>';
   for(var d=1;d<=total;d++){
     var ds=viewYear+'-'+p(viewMonth+1)+'-'+p(d),ev='';
-    dbData.montaze.forEach(function(m){if(m.date===ds&&techPass(m))ev+='<div class="cal-event-card" style="background:'+srvColor(m)+'" onclick="showEvent(\'montaze\',\''+esc(m.id)+'\')">'+srvIcon(m)+esc(m.title)+'</div>'});
-    leaveOn(ds).forEach(function(v){if(techF()&&v.memberId!==techF())return;ev+='<div class="cal-event-card" style="background:'+(v.stav==='Schválené'?'#0891b2':'#67b7c9')+'" onclick="showEvent(\'volno\',\''+esc(v.id)+'\')">🏖 '+esc(v.memberName||'')+(v.casOd?' '+esc(v.casOd)+'–'+esc(v.casDo):'')+'</div>'});
-    dbData.obhliadky.forEach(function(o){if(o.date===ds&&(!techF()||(o.memberIds||[]).indexOf(techF())>-1))ev+='<div class="cal-event-card" style="background:#7c3aed" onclick="showEvent(\'obhliadky\',\''+esc(o.id)+'\')">🔍 '+esc(o.name)+'</div>'});
-    if(!techF())dbData.clients.forEach(function(c){if(c.datumMontaze===ds&&!dbData.montaze.some(function(m){return m.date===ds&&!m.kind&&m.clientId===c.id}))ev+='<div class="cal-event-card" style="background:#d97706" onclick="showEvent(\'clients\',\''+esc(c.id)+'\')">👤 '+esc(nm(c))+'</div>'});
-    if(!techF())serviceItemsOn(ds).forEach(function(x){ev+='<div class="cal-event-card" style="background:#dc2626" onclick="showEvent(\''+(x.cid?'clients':'montaze')+'\',\''+esc(x.cid||x.mid)+'\')">🛠 Servis: '+esc(x.name)+'</div>'});
+    if(calSeg!=='team')dbData.montaze.forEach(function(m){if(m.date===ds&&techPass(m))ev+='<div class="cal-event-card" style="background:'+srvColor(m)+'" onclick="showEvent(\'montaze\',\''+esc(m.id)+'\')">'+srvIcon(m)+esc(m.title)+'</div>'});
+    if(calSeg!=='ev')leaveOn(ds).forEach(function(v){if(techF()&&v.memberId!==techF())return;ev+='<div class="cal-event-card" style="background:'+(v.stav==='Schválené'?'#0891b2':'#67b7c9')+'" onclick="showEvent(\'volno\',\''+esc(v.id)+'\')">🏖 '+esc(v.memberName||'')+(v.casOd?' '+esc(v.casOd)+'–'+esc(v.casDo):'')+'</div>'});
+    if(calSeg!=='team')dbData.obhliadky.forEach(function(o){if(o.date===ds&&(!techF()||(o.memberIds||[]).indexOf(techF())>-1))ev+='<div class="cal-event-card" style="background:#7c3aed" onclick="showEvent(\'obhliadky\',\''+esc(o.id)+'\')">🔍 '+esc(o.name)+'</div>'});
+    if(calSeg!=='team'&&!techF())dbData.clients.forEach(function(c){if(c.datumMontaze===ds&&!dbData.montaze.some(function(m){return m.date===ds&&!m.kind&&m.clientId===c.id}))ev+='<div class="cal-event-card" style="background:#d97706" onclick="showEvent(\'clients\',\''+esc(c.id)+'\')">👤 '+esc(nm(c))+'</div>'});
+    if(calSeg!=='team'&&!techF())serviceItemsOn(ds).forEach(function(x){ev+='<div class="cal-event-card" style="background:#dc2626" onclick="showEvent(\''+(x.cid?'clients':'montaze')+'\',\''+esc(x.cid||x.mid)+'\')">🛠 Servis: '+esc(x.name)+'</div>'});
     var hol=skHol(ds);h+='<div class="calendar-cell'+(ds===today?' today':'')+(hol?' cal-hol':'')+'" onclick="openDay(\''+ds+'\',event)"><div class="calendar-day-number">'+d+'</div>'+(hol?'<div class="hol-n">'+esc(hol)+'</div>':'')+'<div class="cal-full">'+ev+'</div><div class="cal-dots">'+dotsHtml(ds)+'</div></div>';
   }
   g.innerHTML=h;
@@ -7912,6 +7917,7 @@ function auAlertShow(){
   <div id="calendarSection" class="section-content">
     <button class="back-btn" onclick="goBack()">‹ Späť</button>
     <h2>Kalendár udalostí</h2>
+    <div class="cal-nav" id="calSeg" style="margin-bottom:6px"><button id="calSgE" onclick="setCalSeg('ev')">🔧 Udalosti</button><button id="calSgT" onclick="setCalSeg('team')">👥 Tím</button><button id="calSgA" onclick="setCalSeg('all')">📅 Všetko</button></div>
     <div class="cal-nav" style="margin-bottom:6px"><button id="calBtnM" onclick="setCalMode('month')">Mesiac</button><button id="calBtnW" onclick="setCalMode('week')">Týždeň</button><select id="calTech" onchange="renderCalendar()" style="flex:1;min-width:0"></select></div>
     <div class="cal-nav"><button onclick="changeMonth(-1)">◀</button><span class="cal-title" id="calTitle"></span><button onclick="goToday()">Dnes</button><button onclick="changeMonth(1)">▶</button></div>
     <div id="calDN" class="calendar-grid"><div class="calendar-day-name">Po</div><div class="calendar-day-name">Ut</div><div class="calendar-day-name">St</div><div class="calendar-day-name">Št</div><div class="calendar-day-name">Pi</div><div class="calendar-day-name">So</div><div class="calendar-day-name">Ne</div></div>
