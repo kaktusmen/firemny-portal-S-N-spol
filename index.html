@@ -3856,6 +3856,7 @@ function fillVolno(){
   var t=$('volnoTile');
   if(t){var n=adm?dbData.volno.filter(function(x){return x.stav==='Žiadosť'}).length:0;t.textContent='🏖 Voľno'+(n?' ('+n+' čaká)':'')}
 }
+function volnoIsPN(t){t=String(t||'').toLowerCase();return /(^|[^a-z0-9])pn($|[^a-z0-9])/.test(t)||t.indexOf('práceneschop')>-1||t.indexOf('nemocenk')>-1}
 function saveVolno(){
   var adm=isAdmin(),mid=adm?$('vMember').value:me,m=findById('members',mid);
   if(!m){toast(adm?'Vyber člena':'Najprv vyber svoje meno');return}
@@ -3870,12 +3871,12 @@ function saveVolno(){
     if(!od){toast('Zadaj dátum');return}
     if(dd<od){toast('Koniec nesmie byť pred začiatkom');return}
   }
-  var me2=me?findById('members',me):null,auto=adm&&mid!==me;
+  var me2=me?findById('members',me):null,auto=adm&&mid!==me,pn=volnoIsPN($('vDovod').value);if(pn)auto=true;
   var jl=jobsInLeave(mid,{od:od,do:dd,casOd:co,casDo:cd});
   if(jl.length&&!confirm((adm&&mid!==me?m.name+' má':'Máš')+' v tomto čase už naplánovanú činnosť:\n\n'+jobsText(jl)+'\n\n'+(auto?'Pridať voľno aj tak?':'Odoslať žiadosť aj tak?')))return;
-  put('volno',{memberId:mid,memberName:m.name||'',od:od,do:dd,casOd:co,casDo:cd,dovod:$('vDovod').value.trim(),stav:auto?'Schválené':'Žiadosť',ts:Date.now(),rozhodol:auto&&me2?me2.name:''},null);
+  put('volno',{memberId:mid,memberName:m.name||'',od:od,do:dd,casOd:co,casDo:cd,dovod:$('vDovod').value.trim(),stav:auto?'Schválené':'Žiadosť',ts:Date.now(),rozhodol:pn?'automaticky (PN)':(auto&&me2?me2.name:''),pn:pn?1:0},null);
   $('vOd').value='';$('vDo').value='';$('vOdT').value='';$('vCasOd').value='';$('vCasDo').value='';$('vDovod').value='';
-  toast(auto?'Voľno pridané':(adm?'Žiadosť odoslaná, musí ju schváliť iný správca':'Žiadosť odoslaná'));
+  toast(pn?'PN zapísaná, schvaľovanie netreba':auto?'Voľno pridané':(adm?'Žiadosť odoslaná, musí ju schváliť iný správca':'Žiadosť odoslaná'));
 }
 function volnoSet(id,st){
   var v=findById('volno',id);if(!v)return;
@@ -5476,7 +5477,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-15.260';
+var APP_VERSION='2026-12-15.261';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -7635,7 +7636,7 @@ function auAlertShow(){
     <p id="vInfo" style="color:#64748b;font-size:.9rem;margin-top:0"></p>
     <div class="form-grid"><select id="vMember" class="full-width-input"></select><select id="vTyp" class="full-width-input" onchange="volnoTypUi()"><option value="den">📅 Celý deň (alebo viac dní)</option><option value="cas">🕐 Na určitý čas (hodiny)</option></select>
       <div id="vDays" class="form-grid full-width-input" style="margin:0"><label style="font-size:.85rem;color:#8e8e93">Od dňa<input type="date" id="vOd"></label><label style="font-size:.85rem;color:#8e8e93">Do dňa (nepovinné)<input type="date" id="vDo"></label></div>
-      <div id="vTime" class="form-grid full-width-input" style="margin:0;display:none"><label style="font-size:.85rem;color:#8e8e93">Dátum<input type="date" id="vOdT"></label><div class="form-grid" style="margin:0"><label style="font-size:.85rem;color:#8e8e93">Od hodiny<input type="time" id="vCasOd"></label><label style="font-size:.85rem;color:#8e8e93">Do hodiny<input type="time" id="vCasDo"></label></div></div><input type="text" id="vDovod" class="full-width-input" placeholder="Dôvod (dovolenka, lekár, …)"></div>
+      <div id="vTime" class="form-grid full-width-input" style="margin:0;display:none"><label style="font-size:.85rem;color:#8e8e93">Dátum<input type="date" id="vOdT"></label><div class="form-grid" style="margin:0"><label style="font-size:.85rem;color:#8e8e93">Od hodiny<input type="time" id="vCasOd"></label><label style="font-size:.85rem;color:#8e8e93">Do hodiny<input type="time" id="vCasDo"></label></div></div><input type="text" id="vDovod" class="full-width-input" list="vDovodL" placeholder="Dôvod (dovolenka, lekár, PN …)"><datalist id="vDovodL"><option value="Dovolenka"><option value="Lekár"><option value="PN"><option value="Súkromné"></datalist><small style="color:#64748b;display:block;margin-top:-4px">Dôvod „PN“ sa neschvaľuje, zapíše sa hneď.</small></div>
     <button class="action-btn" id="vBtn" onclick="saveVolno()">Požiadať o voľno</button>
     <h3>Zoznam</h3><div id="volnoList">Načítavam...</div>
   </div>
