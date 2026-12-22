@@ -688,6 +688,18 @@ html[data-lay=new] .day-row.drc .dr-q a{min-height:52px!important;font-size:1.05
 html[data-lay=new] .day-row.drc .dr-q a.dr-nav,html[data-lay=new] .day-row.drc .dr-q a.dr-nav0{grid-column:1/-1!important;order:-2;min-height:60px!important;font-size:1.25rem!important}
 html[data-lay=new] .day-row.drc .dr-q a[href^="tel:"]{order:-1}
 .day-row.drc .dr-q a.dr-nav,.day-row.drc .dr-q a.dr-nav0{flex:1 1 100%;min-height:56px;font-size:1.2rem}
+html[data-lay] .day-row.drc .dr-q{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(92px,1fr))!important;gap:8px!important}
+html[data-lay] .day-row.drc .dr-q a,html[data-lay] .day-row.drc .dr-q a.dr-nav,html[data-lay] .day-row.drc .dr-q a.dr-nav0{grid-column:auto!important;order:0!important;min-height:44px!important;font-size:.92rem!important;padding:8px 4px!important}
+html[data-lay] .day-row.drc .dr-q a[onclick*="ackJob"]{grid-column:1/-1!important;order:-3!important}
+.dr-more{margin-top:8px}.dr-more>summary{cursor:pointer;color:#64748b;font-size:.85rem;padding:4px 2px;list-style:none}.dr-more>summary::-webkit-details-marker{display:none}.dr-more .dr-q{margin-top:6px}
+.jhero{border-radius:16px;padding:14px 16px;margin:4px 0 10px;background:var(--sk-fill,rgba(127,127,127,.12))}
+.jhero .jh-t{font-size:1.35rem;font-weight:800;line-height:1.2}.jhero .jh-w{margin-top:4px;font-size:1rem;font-weight:600;color:#0d9488}
+.jhero .jh-r{margin-top:6px;font-size:1.05rem;line-height:1.3}.jhero .jh-r a{color:inherit;text-decoration:none}
+.jhero .jh-s{margin-top:8px;font-size:.88rem;opacity:.75}
+.jcard{border-radius:14px;margin:8px 0;background:var(--sk-fill,rgba(127,127,127,.10));overflow:hidden}
+.jcard>summary{cursor:pointer;padding:12px 14px;font-weight:700;list-style:none;display:flex;justify-content:space-between}
+.jcard>summary::-webkit-details-marker{display:none}.jcard>summary:after{content:'›';opacity:.6}.jcard[open]>summary:after{content:'⌄'}
+.jcard>.jc-b{padding:0 14px 12px}.jcard.jc-o{padding:10px 14px}
 
 .calendar-cell.cal-hol{background:#fee2e2!important}
 .calendar-cell.cal-hol .calendar-day-number{color:#dc2626!important;font-weight:700}
@@ -4572,6 +4584,21 @@ function lateMove(cn,id,ds){
   put(cn,{date:ds},id);toast('Termín presunutý na '+fmtD(ds));
   setTimeout(function(){if($('eventModal').style.display==='flex')showEvent(cn,id)},80);
 }
+function jobWhat(o){
+  var d=devicesOf(o)[0]||{},p=[];
+  var dt=druhTxt(o);if(dt)p.push(dt);
+  var t=[d.typ,d.system].filter(Boolean).join(' – ');if(t&&t!==dt)p.push(t);
+  if(d.znacka)p.push(d.znacka);if(d.kw)p.push(d.kw+' kW');
+  return p.join(' · ');
+}
+function jobHero(o,c){
+  var ad=jobAddr(o),cn=o.clientName||(c&&nm(c))||'',w=jobWhat(o);
+  return '<div class="jhero"><div class="jh-t">'+srvIcon(o)+esc(o.title||'Montáž')+'</div>'+(w?'<div class="jh-w">'+esc(w)+'</div>':'')+
+    (cn?'<div class="jh-r">👤 <b>'+esc(cn)+'</b></div>':'')+(ad?'<div class="jh-r">📍 <a href="'+esc(navUrl(ad))+'" target="_blank" rel="noopener">'+esc(ad)+'</a></div>':'')+
+    '<div class="jh-r">🗓 '+esc(o.date?fmtD(o.date):'bez dátumu')+(o.time?' o '+esc(o.time):'')+'</div>'+
+    '<div class="jh-s">👷 '+(o.memberNames&&o.memberNames.length?o.memberNames.map(esc).join(', '):'nikto nie je priradený')+'</div></div>';
+}
+function jcard(t,b,open){return b?'<details class="jcard"'+(open?' open':'')+'><summary>'+t+'</summary><div class="jc-b">'+b+'</div></details>':''}
 function showEvent(type,id,view){
   if(type==='volno'){showLeave(id);return}
   var o=findById(type,id);if(!o)return;
@@ -4619,10 +4646,15 @@ function showEvent(type,id,view){
     var bt=function(ic,l,v,bg){return '<button class="btn-edit" style="background:'+bg+';width:100%;margin:4px 0;text-align:left;padding:11px 14px;display:flex;justify-content:space-between" onclick="'+v+'"><span>'+ic+' '+l+'</span><span>›</span></button>'};
     if(view==='foto'){h='<h3>📸 Fotky a pôdorys – '+esc(o.clientName||o.title||'')+'</h3>'+podRoSection(o)+fotoSection(o)+bk}
     else if(view==='edit'){h='<h3>✏️ Úpravy a protokol</h3>'+waJobBtns(o)+'<div class="modal-actions" style="flex-wrap:wrap">'+edO.replace('<button class="btn-edit" style="background:#0d9488" onclick="showJob(\''+esc(o.id)+'\')">📋 Otvoriť zákazku</button>','')+'</div>'+bk}
-    else{h=((needsAck(o))?'<button class="action-btn" style="background:#16a34a" onclick="ackItem(\'montaze\','+oq+')">👍 Beriem na vedomie'+(o.chg?' (zmenený termín/tím)':'')+'</button>':'')+info+readInfo(type,o)+(typeof stB!=='undefined'?stB:'')+
-      (function(){var ph=jobPhone(o);return '<div class="dr-q" style="margin-top:8px">'+(ph?'<a href="tel:'+esc(ph)+'">📞 Zavolať</a>':'')+navBtn(o)+'</div>'})()+
+    else{h=((needsAck(o))?'<button class="action-btn" style="background:#16a34a" onclick="ackItem(\'montaze\','+oq+')">👍 Beriem na vedomie'+(o.chg?' (zmenený termín/tím)':'')+'</button>':'')+jobHero(o,c)+
+      (function(){var ph=jobPhone(o);return '<div class="dr-q" style="margin-top:4px">'+(ph?'<a href="tel:'+esc(ph)+'">📞 Zavolať</a>':'')+navBtn(o)+'</div>'})()+takeRow(o)+
+      '<div style="margin-top:10px"><button class="action-btn" style="background:#0d9488" onclick="showJob('+oq+')">📋 Otvoriť zákazku</button></div>'+
+      jcard('🚦 Stav zákazky',(typeof stB!=='undefined'?stB:''),true)+
+      jcard('🔧 Zariadenie a poznámky',deviceRows(o).replace(takeRow(o),''))+
+      jcard('🚗 Cesta a čas výjazdu',tripBox(o))+
+      jcard('👁 Kto čo videl',readInfo(type,o))+
       (o.draft&&isAdmin()?'<div class="modal-row" style="background:rgba(124,58,237,.12);border-radius:12px;padding:10px 12px;margin-top:8px">📝 <b>Návrh</b> – vidí ho len správca. Doplň termín a tím a potom ho zverejni.</div><button class="action-btn" style="background:#16a34a" onclick="publishJob('+oq+')">🚀 Zverejniť zákazku</button>':'')+
-      '<div style="margin-top:10px"><button class="action-btn" style="background:#0d9488" onclick="showJob('+oq+')">📋 Otvoriť zákazku</button>'+
+      '<div style="margin-top:6px">'+
       bt('📸','Fotky a pôdorys',"showEvent('montaze',"+oq+",'foto')",'#2563eb')+
       (c?bt('📇','Karta klienta',"clientCard('"+esc(c.id)+"')",'#7c3aed'):'')+
       bt('✏️','Úpravy, tím, protokol',"showEvent('montaze',"+oq+",'edit')",'#475569')+'</div>'+
@@ -5477,7 +5509,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-15.261';
+var APP_VERSION='2026-12-15.262';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -5700,9 +5732,9 @@ function dayRow(e,cp){
       var st0=!m.stav||m.stav==='Nová',stel=smsTel(m);
       var ad0=jobAddr(m);
       if(ad0)adr='<div onclick="event.stopPropagation()" style="margin-top:4px;font-size:.88rem">📍 '+esc(ad0)+'<div class="trm">'+(TRIP['montaze_'+e.id]?tripHtml(m,TRIP['montaze_'+e.id],1):'')+'</div></div>';
-      q='<div class="dr-q" onclick="event.stopPropagation()">'+(needsAck(m)?'<a href="#" style="background:#16a34a;color:#fff" onclick="ackJob(\''+esc(e.id)+'\');return false">👍 Beriem na vedomie</a>':'')+(ph&&!cp?'<a href="tel:'+esc(ph)+'">📞 Zavolať</a>':'')+
-        (!cp&&stel&&m.date&&m.stav!=='Hotová'?'<a href="sms:'+esc(stel)+'?&body='+encodeURIComponent(smsText(m))+'" onclick="markRem(\''+smsKey(m)+'\')">💬 Odoslať SMS</a>':'')+(!cp&&stel&&m.date&&m.stav!=='Hotová'?'<a href="sms:'+esc(stel)+'?&body='+encodeURIComponent(SMS_TPL[1][1])+'">⏰ Meškáme</a>':'')+
-        (!cp&&stel&&m.stav==='Hotová'&&reviewText()?'<a href="sms:'+esc(stel)+'?&body='+encodeURIComponent(reviewText())+'">⭐ Požiadať o hodnotenie</a>':'')+(cp?'':navBtn(m,'dr-nav'))+(ad0?'<a href="#" onclick="tripCalc(\'montaze\',\''+esc(e.id)+'\',this);return false">🚗 Cesta</a>':'')+'<a href="#" onclick="showJob(\''+esc(e.id)+'\');return false">📋 Zákazka'+(mi.length?' <span class="miss">'+mi.length+'</span>':'')+'</a></div>';
+      var qMore=(!cp&&stel&&m.date&&m.stav!=='Hotová'?'<a href="sms:'+esc(stel)+'?&body='+encodeURIComponent(smsText(m))+'" onclick="markRem(\''+smsKey(m)+'\')">💬 Odoslať SMS</a>':'')+(!cp&&stel&&m.date&&m.stav!=='Hotová'?'<a href="sms:'+esc(stel)+'?&body='+encodeURIComponent(SMS_TPL[1][1])+'">⏰ Meškáme</a>':'')+
+        (!cp&&stel&&m.stav==='Hotová'&&reviewText()?'<a href="sms:'+esc(stel)+'?&body='+encodeURIComponent(reviewText())+'">⭐ Požiadať o hodnotenie</a>':'')+(ad0?'<a href="#" onclick="tripCalc(\'montaze\',\''+esc(e.id)+'\',this);return false">🚗 Cesta</a>':'');
+      q='<div class="dr-q" onclick="event.stopPropagation()">'+(needsAck(m)?'<a href="#" style="background:#16a34a;color:#fff" onclick="ackJob(\''+esc(e.id)+'\');return false">👍 Beriem na vedomie</a>':'')+(cp?'':navBtn(m,'dr-nav'))+(ph&&!cp?'<a href="tel:'+esc(ph)+'">📞 Zavolať</a>':'')+'<a href="#" onclick="showJob(\''+esc(e.id)+'\');return false">📋 Zákazka'+(mi.length?' <span class="miss">'+mi.length+'</span>':'')+'</a></div>'+(qMore?'<details class="dr-more" onclick="event.stopPropagation()"><summary>⋯ Viac (SMS, cesta)</summary><div class="dr-q">'+qMore+'</div></details>':'');
     }
   }
   if(e.type==='obhliadky'){
@@ -5710,8 +5742,9 @@ function dayRow(e,cp){
     if(ob&&(isAdmin()||(ob.memberIds||[]).indexOf(me)>-1)){
       var oad=tripAddr('obhliadky',ob);
       if(oad)adr='<div onclick="event.stopPropagation()" style="margin-top:4px;font-size:.88rem">📍 '+esc(oad)+'<div class="trm">'+(TRIP['obhliadky_'+e.id]?tripHtml(ob,TRIP['obhliadky_'+e.id],1):'')+'</div></div>';
-      var ob2=obhBtns(ob,'dr-nav0')+(oad?'<a href="#" onclick="tripCalc(\'obhliadky\',\''+esc(e.id)+'\',this);return false">🚗 Cesta</a>':'');
+      var ob2=obhBtns(ob,'dr-nav0'),ob3=(oad?'<a href="#" onclick="tripCalc(\'obhliadky\',\''+esc(e.id)+'\',this);return false">🚗 Cesta</a>':'');
       if(ob2)q='<div class="dr-q" onclick="event.stopPropagation()">'+ob2+'</div>';
+      if(ob3)q+='<details class="dr-more" onclick="event.stopPropagation()"><summary>⋯ Viac (cesta)</summary><div class="dr-q">'+ob3+'</div></details>';
     }
   }
   var dn=e.type==='montaze'&&(findById('montaze',e.id)||{}).stav==='Hotová';
