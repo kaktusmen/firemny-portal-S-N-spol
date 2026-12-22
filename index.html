@@ -47,6 +47,9 @@ button.action-btn{background:var(--primary);color:#fff;border:none;font-weight:b
 .calendar-cell.empty{background:#f1f5f9;opacity:.4}
 .calendar-cell.today{border:2px solid var(--primary)}
 .calendar-day-number{font-weight:bold;font-size:.85rem;margin-bottom:4px;border-bottom:1px solid #f1f5f9}
+.bk-ban{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:10px 0;padding:12px 14px;border-radius:14px;background:var(--bg-warning,#fef3c7);color:#78350f;font-size:.92rem}
+.bk-ban small{color:inherit;opacity:.85}.bk-b{display:flex;gap:6px;flex-shrink:0}
+.bk-ban button{min-height:40px;padding:0 12px;border:0;border-radius:10px;background:#0d9488;color:#fff;font-weight:600}.bk-ban button.bk-n{background:rgba(0,0,0,.12);color:inherit}
 .ask-bg{position:fixed;inset:0;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:20px;z-index:3500}
 .ask-box{background:#fff;color:#0f172a;border-radius:16px;max-width:380px;width:100%;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
 .ask-box p{margin:0 0 16px;font-size:1rem;line-height:1.45;white-space:pre-wrap}
@@ -975,16 +978,18 @@ function setStatus(ok){
   $('statusBar').className='status-bar'+((ok||off)?'':' bad');
   $('st').textContent=off?'📴 Offline – zmeny sa odošlú po pripojení':(ok?'🟢 Synchronizované s databázou':'🔴 Chyba pripojenia'+(window._fsErr?' ['+String(window._fsErr).slice(0,60)+']':'')+' (skontrolujte internet alebo odkaz)');
 }
+var _rT=0;
+function renderSoon(){if(_rT)return;_rT=setTimeout(function(){_rT=0;try{render()}catch(e){logErr('js',e.message,'render')}},60)}
 function inboxCol(){return fs.collection('portals').doc(INBOX).collection('dopyty')}
 function start(){
-  if(!KLMODE)try{inboxCol().onSnapshot(function(s){dbData.dopyty=s.docs.map(function(d){var o=d.data();o.id=d.id;return o}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});render()},function(){})}catch(e){}
+  if(!KLMODE)try{inboxCol().onSnapshot(function(s){dbData.dopyty=s.docs.map(function(d){var o=d.data();o.id=d.id;return o}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});renderSoon()},function(){})}catch(e){}
   ALLC.forEach(function(c){
     col(c).onSnapshot(function(s){
       dbRaw[c]=s.docs.map(function(d){var o=d.data();o.id=d.id;return o});dbData[c]=draftF(c,dbRaw[c]);
       if(c==='members')membersReady=true;
       if(CORE.indexOf(c)>-1)setStatus(true);
       if(!(s.metadata&&s.metadata.fromCache))nfyLoaded[c]=true;
-      render();nfyTry();if(c==='spravy')msgNew();
+      renderSoon();nfyTry();if(c==='spravy')msgNew();
     },function(e){window._fsErr=c+': '+((e&&(e.code||''))||'')+' '+((e&&e.message)||'');try{console.error('Firestore',c,e)}catch(x){}if(CORE.indexOf(c)>-1)setStatus(false)});
   });
 }
@@ -5544,7 +5549,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-15.265';
+var APP_VERSION='2026-12-15.266';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -6188,7 +6193,7 @@ function renderToday(){
     if(x[1]===d1){TMR_N=ev.length;return ''}
     return '<div class="td-h">📅 '+x[0]+' · '+esc(fmtD(x[1]))+'</div>'+((ev.length||lv)?'<div class="tl">'+ev.map(function(e){return dayRow(e,true)}).join('')+lv+'</div>':'<div class="td-none">Žiadne udalosti</div>');
   }).join('');
-  el.innerHTML=greetHtml(n0,d0)+dayBtn()+hvBar()+days+homeBtns(d1);
+  el.innerHTML=greetHtml(n0,d0)+bkBanner()+dayBtn()+hvBar()+days+homeBtns(d1);
 }
 var me='';try{me=localStorage.getItem('portal_me')||''}catch(e){}
 function fillMe(){
@@ -6860,19 +6865,19 @@ function fotoView(mid,id){
   document.addEventListener('keydown',key);
   document.body.appendChild(d);show(k);
 }
-function backupPrompt(){
-  try{
-    return;
-    if(!isAdmin()||$('eventModal').style.display==='flex')return;
-    var t=lastBackup();if(t&&Date.now()-t<=7*86400000)return;
-    if(localStorage.getItem('bk_snooze')===ymd(new Date()))return;
-    var d=t?Math.floor((Date.now()-t)/86400000):0;
-    lastDay=null;
-    $('eventModalBody').innerHTML='<h3>💾 Čas na zálohu</h3><div class="modal-row">'+(t?'Posledná záloha je stará '+d+' dní.':'Záloha ešte nebola stiahnutá.')+' Stačí, ak ju stiahne jeden zo správcov, ostatným sa potom už nezobrazí. Súbor sa uloží do telefónu alebo do Stiahnutých v počítači.</div><div class="modal-row"><small>Fotky v zálohe nie sú, sú len v databáze.</small></div>'+
-      '<div class="modal-actions" style="flex-wrap:wrap"><button class="btn-edit" style="background:#16a34a" onclick="exportData();closeEvent();toast(\'Záloha stiahnutá\')">💾 Stiahnuť zálohu</button><button class="btn-delete" style="background:#64748b;color:#fff" onclick="try{localStorage.setItem(\'bk_snooze\',ymd(new Date()))}catch(e){}closeEvent()">Pripomenúť zajtra</button></div>';
-    $('eventModal').style.display='flex';
-  }catch(e){}
+function bkStale(){
+  if(!isAdmin())return 0;
+  var t=lastBackup(),sn='';try{sn=localStorage.getItem('bk_snooze')||''}catch(e){}
+  if(sn===ymd(new Date()))return 0;
+  if(t&&Date.now()-t<=7*86400000)return 0;
+  return t?Math.max(7,Math.floor((Date.now()-t)/86400000)):-1;
 }
+function bkBanner(){
+  var d=bkStale();if(!d)return '';
+  return '<div class="bk-ban"><div>💾 <b>Čas na zálohu</b><br><small>'+(d<0?'Záloha ešte nebola stiahnutá.':'Posledná záloha je stará '+d+' dní.')+' Stačí, ak ju stiahne jeden správca.</small></div><div class="bk-b"><button type="button" onclick="exportData()">Stiahnuť</button><button type="button" class="bk-n" onclick="bkSnooze()">Neskôr</button></div></div>';
+}
+function bkSnooze(){try{localStorage.setItem('bk_snooze',ymd(new Date()))}catch(e){}renderToday()}
+function backupPrompt(){if(scr==='home'&&$('todayBox'))renderToday()}
 function sharedBackup(){return dbData.nastavenia.filter(function(x){return x.id==='zaloha'})[0]||null}
 function lastBackup(){
   var l=0;try{l=+localStorage.getItem('portal_last_backup')||0}catch(e){}
