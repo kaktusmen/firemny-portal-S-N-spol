@@ -4894,6 +4894,34 @@ function remOpenToast(){
 function closeEvent(){remFar=false;lastDay=null;DEVBOX='mDevices';qeCtx=null;try{if(vRec){vRec.onend=null;vRec.abort()}}catch(e){}vRec=null;try{$('eventModalBody').removeAttribute('data-remedit');$('eventModalBody').removeAttribute('data-rem');$('eventModalBody').removeAttribute('data-msgq')}catch(e){}$('eventModal').style.display='none'}
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeEvent()});
 /*POM*/
+/*VIZ: obrázková pomôcka (pomocka.html vedľa tohto súboru), po prvom otvorení uložená aj na použitie bez signálu*/
+var VIZ_C='sn-pomocka',vizUrl='';
+function vizFile(){return new URL('pomocka.html',location.href.split('#')[0].split('?')[0]).href}
+function vizCache(){return window.caches?caches.open(VIZ_C).catch(function(){return null}):Promise.resolve(null)}
+function vizNet(){return fetch(vizFile(),{cache:'no-cache'}).then(function(r){
+  if(!r.ok)throw new Error(r.status===404?'nf':'net');
+  return r.text()}).then(function(t){
+  if(t.indexOf('id="start"')<0)throw new Error('nf');
+  return vizCache().then(function(c){return c?c.put(vizFile(),new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}})).catch(function(){}):null}).then(function(){return t})})}
+function vizShow(t){
+  var b=$('vizBox');if(!b)return;
+  if(document.documentElement.getAttribute('data-theme')==='dark')t=t.replace('<html lang="sk">','<html lang="sk" data-theme="dark">');
+  else t=t.replace('<html lang="sk">','<html lang="sk" data-theme="light">');
+  if(vizUrl)URL.revokeObjectURL(vizUrl);
+  vizUrl=URL.createObjectURL(new Blob([t],{type:'text/html;charset=utf-8'}));
+  var f=document.createElement('iframe');f.title='Obrázková pomôcka';f.src=vizUrl;f.style.cssText='flex:1;width:100%;border:0;background:#c3e5f3';
+  $('vizMsg').replaceWith(f)}
+function vizOpen(){
+  if($('vizBox'))return;
+  var d=document.createElement('div');d.id='vizBox';d.style.cssText='position:fixed;inset:0;z-index:2500;background:#0d2a36;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)';
+  d.innerHTML='<div style="padding:6px 10px"><button type="button" onclick="vizClose()" style="width:auto;min-height:44px;margin:0;padding:8px 16px;border:0;border-radius:10px;background:#fff;color:#0d2a36;font-weight:700">‹ Späť do portálu</button></div><div id="vizMsg" style="flex:1;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:#c3e5f3;color:#0d2a36;font-weight:600">Načítavam pomôcku…</div>';
+  document.body.appendChild(d);document.documentElement.style.overflow='hidden';
+  vizCache().then(function(c){return c?c.match(vizFile()):null}).then(function(r){return r?r.text():null}).catch(function(){return null}).then(function(t){
+    if(t){vizShow(t);vizNet().catch(function(){});return}
+    return vizNet().then(vizShow)
+  }).catch(function(e){var m=$('vizMsg');if(m)m.textContent=e&&e.message==='nf'?'Súbor pomocka.html ešte nie je nahratý na GitHube.':'Pomôcku sa nepodarilo načítať. Skontroluj pripojenie a skús to znova.'})}
+function vizClose(){var b=$('vizBox');if(b)b.remove();document.documentElement.style.overflow='';if(vizUrl){URL.revokeObjectURL(vizUrl);vizUrl=''}}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')vizClose()});
 var POM_DR='https://drive.google.com/';
 var POM_BR=[['Daikin','1HGbfyyq6SCRMlLmGsVcMrcbuEIkMcITF'],['Samsung','1IOgA0GRnTyiPtfPb-TziNciUvHSlMCYD'],['LG','167BgfdpsyDsU5Lb01f_6hfA8J6Z5VBKw'],['Hisense','1v3M9WvoBG56gR4IaajeNx1JnER_ZUc16'],['Všetky pomôcky','1jbQb5OicvFv4UXIHa8apmqdRNLfKYaKj']];
 var POM_DOC={
@@ -5584,7 +5612,7 @@ function listBtns(m){
     '<button class="btn-edit" style="background:#475569" onclick="showProtocol(\''+id+'\')">🧾 Protokol</button>'+
     '<button class="btn-edit" style="background:#16a34a" onclick="showEvent(\'montaze\',\''+id+'\')">📷 Fotky'+(m.fotoCount?' ('+m.fotoCount+')':'')+'</button>'+navBtn(m,'btn-edit')+smsBtn(m);
 }
-var APP_VERSION='2026-12-15.272';
+var APP_VERSION='2026-12-27.273';
 var membersReady=false;
 function sha256(str){
   if(window.crypto&&crypto.subtle&&window.TextEncoder){
@@ -5715,7 +5743,7 @@ function applyRole(){document.body.classList.toggle('is-tech',!isAdmin());awakeU
 function hardRefresh(){
   toast('🔄 Aktualizujem…');
   var go=function(){location.replace(location.pathname+'?v='+Date.now())};
-  try{if(window.caches&&caches.keys){caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).then(go,go);return}}catch(e){}
+  try{if(window.caches&&caches.keys){caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!==VIZ_C}).map(function(k){return caches.delete(k)}))}).then(go,go);return}}catch(e){}
   go();
 }
 function checkUpdate(){
@@ -5727,7 +5755,7 @@ function checkUpdate(){
 var updPending='';
 function updSafe(){
   try{
-    if($('eventModal').style.display==='flex')return false;
+    if($('eventModal').style.display==='flex'||$('vizBox'))return false;
     var ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return false;
     /* rozpracovaný formulár: nikdy neobnovuj, kým je otvorený (aj keď zatiaľ nič nevyplnil) */
     var vis=function(id){var x=$(id);return !!(x&&x.style.display!=='none'&&x.offsetParent!==null)};
@@ -7732,6 +7760,7 @@ function auAlertShow(){
   <div id="pomSection" class="section-content">
     <button class="back-btn" onclick="goBack()">‹ Späť</button>
     <h2>🧰 Pomôcky</h2>
+    <button type="button" class="action-btn" style="padding:14px;margin-bottom:12px;line-height:1.35" onclick="vizOpen()">📘 Obrázková pomôcka<br><small style="font-weight:400">Tepelné čerpadlá, klimatizácie, hydraulika, meranie, výpočty</small></button>
     <div class="td-h">📁 Manuály na Google Disku</div>
     <div id="pomBr" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"></div>
     <small style="color:#64748b">Otvorí sa Google Disk. Technik ho uvidí, ak má priečinok zdieľaný.</small>
